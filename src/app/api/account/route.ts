@@ -13,17 +13,22 @@ import { writeOnaDb } from "@/lib/store";
 import { OnaAccount } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
-  const { db, user } = await getSessionContext(req);
-  return NextResponse.json({
-    user,
-    accountsCount: db.accounts.length,
-  });
+  try {
+    const { db, user } = await getSessionContext(req);
+    return NextResponse.json({
+      user,
+      accountsCount: db.accounts.length,
+    });
+  } catch {
+    return NextResponse.json({ user: toPublicUser(null), accountsCount: 0 });
+  }
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { db, token } = await getSessionContext(req);
-  const { mode, email, password, displayName, role } = body;
+  try {
+    const body = await req.json();
+    const { db, token } = await getSessionContext(req);
+    const { mode, email, password, displayName, role } = body;
 
   if (mode === "logout") {
     destroySession(db, token);
@@ -116,5 +121,16 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
-  return NextResponse.json({ error: "Invalid account action." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid account action." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Account service error. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 }

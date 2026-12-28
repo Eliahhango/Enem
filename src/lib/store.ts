@@ -1,21 +1,51 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { OnaDatabase } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "ona-db.json");
-const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+const globalForOna = globalThis as unknown as {
+  __onaMemoryDb?: OnaDatabase;
+  __onaDataDir?: string;
+};
 
-function ensureDirs() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function resolveDataDir(): string {
+  if (globalForOna.__onaDataDir) return globalForOna.__onaDataDir;
+  const primary = path.join(process.cwd(), "data");
+  try {
+    if (!fs.existsSync(primary)) fs.mkdirSync(primary, { recursive: true });
+    fs.accessSync(primary, fs.constants.W_OK);
+    globalForOna.__onaDataDir = primary;
+    return primary;
+  } catch {
+    const fallback = path.join(os.tmpdir(), "ona-data");
+    try {
+      if (!fs.existsSync(fallback)) fs.mkdirSync(fallback, { recursive: true });
+    } catch {
+      // In-memory fallback still works
+    }
+    globalForOna.__onaDataDir = fallback;
+    return fallback;
+  }
+}
+
+function getDbPath(): string {
+  return path.join(resolveDataDir(), "ona-db.json");
+}
+
+function getUploadsDir(): string {
+  const dir = path.join(resolveDataDir(), "uploads");
+  try {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  } catch {
+    // ignore
+  }
+  return dir;
 }
 
 export function getUploadFilePath(fileId: string): string {
-  ensureDirs();
   const safe = fileId.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return path.join(UPLOADS_DIR, safe);
+  return path.join(getUploadsDir(), safe);
 }
 
 export function getDefaultOnaDb(): OnaDatabase {
@@ -309,17 +339,23 @@ export function getDefaultOnaDb(): OnaDatabase {
 }
 
 export function readOnaDb(): OnaDatabase {
-  ensureDirs();
-  if (!fs.existsSync(DB_PATH)) {
+  const dbPath = getDbPath();
+  if (!fs.existsSync(dbPath)) {
+    if (globalForOna.__onaMemoryDb) return globalForOna.__onaMemoryDb;
     const initial = getDefaultOnaDb();
-    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), "utf-8");
+    globalForOna.__onaMemoryDb = initial;
+    try {
+      fs.writeFileSync(dbPath, JSON.stringify(initial, null, 2), "utf-8");
+    } catch {
+      // Keep in-memory DB if disk is read-only
+    }
     return initial;
   }
   try {
-    const raw = fs.readFileSync(DB_PATH, "utf-8");
+    const raw = fs.readFileSync(dbPath, "utf-8");
     const parsed = JSON.parse(raw);
     const defaults = getDefaultOnaDb();
-    return {
+    const normalized: OnaDatabase = {
       ...defaults,
       ...parsed,
       user: { ...defaults.user, ...(parsed.user || {}) },
@@ -353,15 +389,21 @@ export function readOnaDb(): OnaDatabase {
         ? parsed.researchNotes
         : defaults.researchNotes,
     };
+    globalForOna.__onaMemoryDb = normalized;
+    return normalized;
   } catch {
-    const initial = getDefaultOnaDb();
-    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), "utf-8");
+    const initial = globalForOna.__onaMemoryDb || getDefaultOnaDb();
+    globalForOna.__onaMemoryDb = initial;
     return initial;
   }
 }
 
 export function writeOnaDb(db: OnaDatabase): OnaDatabase {
-  ensureDirs();
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
+  globalForOna.__onaMemoryDb = db;
+  try {
+    fs.writeFileSync(getDbPath(), JSON.stringify(db, null, 2), "utf-8");
+  } catch {
+    // Keep in-memory DB if disk write fails
+  }
   return db;
 }

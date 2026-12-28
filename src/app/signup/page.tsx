@@ -66,9 +66,15 @@ export default function SignupPage() {
           password,
         }),
       });
-      const data = await res.json();
+      const raw = await res.text();
+      let data: { error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        setError(data.error || "Unable to create account.");
+        setError(data.error || `Unable to create account (HTTP ${res.status}).`);
         return;
       }
       router.push("/dashboard");

@@ -41,9 +41,15 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "login", email, password }),
       });
-      const data = await res.json();
+      const raw = await res.text();
+      let data: { error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        setError(data.error || "Sign in failed.");
+        setError(data.error || `Sign in failed (HTTP ${res.status}).`);
         return;
       }
       const params = new URLSearchParams(window.location.search);
