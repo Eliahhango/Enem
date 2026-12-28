@@ -26,6 +26,7 @@ import {
   TelegramChat,
 } from "@/lib/types";
 import { EventsMonitorPanel } from "@/components/ui/EventsMonitorPanel";
+import { Select } from "@/components/ui/Select";
 
 interface AuditStep {
   id: string;
@@ -533,36 +534,17 @@ export default function OverviewPage() {
                       </div>
                     </div>
 
-                    {/* Single Unified Status Selector (Dot + Select) */}
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] shrink-0">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          STATUS_DOT[p.status]
-                        }`}
-                      />
-                      <select
-                        aria-label={`Status for ${p.title}`}
-                        disabled={updatingProjectId === p.id}
-                        value={p.status}
-                        onChange={(e) =>
-                          handleStatusChange(
-                            p.id,
-                            e.target.value as StudioStatus
-                          )
-                        }
-                        className="bg-transparent text-xs font-medium text-zinc-800 dark:text-[#E4E4E7] focus:outline-none cursor-pointer disabled:opacity-50"
-                      >
-                        {STUDIO_STATUSES.map((s) => (
-                          <option
-                            key={s}
-                            value={s}
-                            className="bg-white dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF]"
-                          >
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    {/* Single Unified Status Selector */}
+                    <Select
+                      size="xs"
+                      ariaLabel={`Status for ${p.title}`}
+                      value={p.status}
+                      onChange={(v) =>
+                        handleStatusChange(p.id, v as StudioStatus)
+                      }
+                      options={STUDIO_STATUSES}
+                      className="w-32 shrink-0"
+                    />
                   </div>
                 ))}
               </div>

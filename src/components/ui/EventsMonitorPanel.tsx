@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { EventCategory, EventStatus, OnaEvent } from "@/lib/types";
+import { Select } from "@/components/ui/Select";
 
 const EVENT_CATEGORIES: EventCategory[] = [
   "Broadcast",
@@ -157,17 +158,13 @@ export function EventsMonitorPanel({ events, onEventsChange }: Props) {
               placeholder="Event title (e.g. Q1 Creator Briefing)"
               className="sm:col-span-2 px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
             />
-            <select
+            <Select
+              size="sm"
+              ariaLabel="Event category"
               value={category}
-              onChange={(e) => setCategory(e.target.value as EventCategory)}
-              className="px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-            >
-              {EVENT_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setCategory(v as EventCategory)}
+              options={EVENT_CATEGORIES}
+            />
             <input
               type="text"
               value={scheduledFor}
@@ -258,20 +255,14 @@ export function EventsMonitorPanel({ events, onEventsChange }: Props) {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <select
+                <Select
+                  size="xs"
+                  ariaLabel={`Status for ${ev.title}`}
                   value={ev.status}
-                  onChange={(e) =>
-                    handleStatusChange(ev.id, e.target.value as EventStatus)
-                  }
-                  aria-label={`Status for ${ev.title}`}
-                  className="px-2.5 py-1 text-[11px] rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-700 dark:text-zinc-200 focus:outline-none cursor-pointer"
-                >
-                  {EVENT_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => handleStatusChange(ev.id, v as EventStatus)}
+                  options={EVENT_STATUSES}
+                  className="w-28"
+                />
                 <button
                   type="button"
                   onClick={() => handleDelete(ev.id)}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Select } from "@/components/ui/Select";
 import {
   ArrowUpRight,
   Baby,
@@ -287,18 +288,12 @@ export default function StudiosPage() {
                 <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
                   Category
                 </span>
-                <select
+                <Select
+                  ariaLabel="Studio category"
                   value={newCategory}
-                  onChange={(e) =>
-                    setNewCategory(e.target.value as StudioCategory)
-                  }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-                >
-                  <option value="Live Streaming">Live Streaming</option>
-                  <option value="Movies">Movies</option>
-                  <option value="Sports">Sports</option>
-                  <option value="Kids">Kids</option>
-                </select>
+                  onChange={(v) => setNewCategory(v as StudioCategory)}
+                  options={["Live Streaming", "Movies", "Sports", "Kids"]}
+                />
               </label>
 
               <label className="block">
@@ -430,32 +425,14 @@ export default function StudiosPage() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E]">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          STATUS_DOT[p.status] || "bg-zinc-400"
-                        }`}
-                      />
-                      <select
-                        aria-label={`Status for ${p.title}`}
-                        disabled={updatingId === p.id}
-                        value={p.status}
-                        onChange={(e) =>
-                          updateStatus(p.id, e.target.value as StudioStatus)
-                        }
-                        className="bg-transparent text-xs font-medium text-zinc-800 dark:text-[#E4E4E7] focus:outline-none cursor-pointer disabled:opacity-50"
-                      >
-                        {STATUSES.map((s) => (
-                          <option
-                            key={s}
-                            value={s}
-                            className="bg-white dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF]"
-                          >
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <Select
+                      size="xs"
+                      ariaLabel={`Status for ${p.title}`}
+                      value={p.status}
+                      onChange={(v) => updateStatus(p.id, v as StudioStatus)}
+                      options={STATUSES}
+                      className="w-32"
+                    />
 
                     <button
                       type="button"

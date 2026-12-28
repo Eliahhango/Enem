@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Select } from "@/components/ui/Select";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -540,16 +541,17 @@ export default function SocialPage() {
                 <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
                   Type
                 </span>
-                <select
+                <Select
+                  ariaLabel="Chat type"
                   value={newType}
-                  onChange={(e) => setNewType(e.target.value as ChatType)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
-                >
-                  <option value="group">Group</option>
-                  <option value="channel">Channel</option>
-                  <option value="community">Community</option>
-                  <option value="direct">Direct Message</option>
-                </select>
+                  onChange={(v) => setNewType(v as ChatType)}
+                  options={[
+                    { value: "group", label: "Group" },
+                    { value: "channel", label: "Channel" },
+                    { value: "community", label: "Community" },
+                    { value: "direct", label: "Direct Message" },
+                  ]}
+                />
               </label>
 
               <label className="block">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Select } from "@/components/ui/Select";
 import {
   ArrowUpRight,
   Check,
@@ -532,19 +533,12 @@ export default function MarketplacePage() {
                   placeholder="Product or service title"
                   className="px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
                 />
-                <select
+                <Select
+                  ariaLabel="Offer category"
                   value={kind}
-                  onChange={(e) =>
-                    setKind(e.target.value as MarketplaceCategory)
-                  }
-                  className="px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
-                >
-                  {CATEGORIES.filter((c) => c !== "All").map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setKind(v as MarketplaceCategory)}
+                  options={CATEGORIES.filter((c) => c !== "All")}
+                />
               </div>
               <input
                 value={tagline}
@@ -570,19 +564,12 @@ export default function MarketplacePage() {
                   placeholder="Price"
                   className="px-3 py-2 text-sm font-mono rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
                 />
-                <select
+                <Select
+                  ariaLabel="Currency"
                   value={currency}
-                  onChange={(e) =>
-                    setCurrency(e.target.value as MarketplaceCurrency)
-                  }
-                  className="px-3 py-2 text-sm font-mono rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
-                >
-                  {CURRENCIES.map((cur) => (
-                    <option key={cur} value={cur}>
-                      {cur}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setCurrency(v as MarketplaceCurrency)}
+                  options={CURRENCIES}
+                />
               </div>
               {!signedIn && (
                 <p className="text-xs text-zinc-500">

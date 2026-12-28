@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, Loader2, Moon, Sun } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 const ROLES = ["Creator", "Producer", "Researcher", "Team Lead"];
 
@@ -156,19 +157,12 @@ export default function SignupPage() {
                 >
                   Role
                 </label>
-                <select
+                <Select
                   id="signup-role"
-                  name="role"
                   value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white"
-                >
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setRole}
+                  options={ROLES}
+                />
               </div>
             </div>
 
