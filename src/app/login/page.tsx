@@ -56,12 +56,6 @@ export default function LoginPage() {
     }
   }
 
-  function fillDemo() {
-    setEmail("member@ona.world");
-    setPassword("ona-demo-2026");
-    setError("");
-  }
-
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#121212] text-zinc-900 dark:text-white/90 transition-colors">
       {/* Left Column: Clean Editorial Form */}
@@ -168,14 +162,10 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <button
-              type="button"
-              onClick={fillDemo}
-              className="text-zinc-500 dark:text-white/50 hover:text-zinc-900 dark:hover:text-white underline cursor-pointer"
-            >
-              Use demo account
-            </button>
+          <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-between text-xs">
+            <span className="text-zinc-500 dark:text-white/50">
+              New to ONA?
+            </span>
             <Link
               href="/signup"
               className="font-medium text-zinc-900 dark:text-white hover:underline"

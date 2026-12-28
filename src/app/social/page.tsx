@@ -506,8 +506,8 @@ export default function SocialPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-xs text-zinc-500">
-              Select a conversation
+            <div className="flex-1 flex items-center justify-center p-6 text-center text-xs text-zinc-500 dark:text-[#8A8F98]">
+              No conversations yet. Create a Channel, Group, or Community to begin.
             </div>
           )}
         </div>

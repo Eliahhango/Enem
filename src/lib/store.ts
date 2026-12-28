@@ -19,6 +19,29 @@ export function getUploadFilePath(fileId: string): string {
 }
 
 export function getDefaultOnaDb(): OnaDatabase {
+  const isLocalDemo =
+    process.env.NODE_ENV !== "production" ||
+    process.env.ONA_SEED_DEMO === "true";
+
+  if (!isLocalDemo) {
+    return {
+      user: {
+        id: "",
+        displayName: "Guest",
+        email: "",
+        signedIn: false,
+      },
+      accounts: [],
+      sessions: {},
+      events: [],
+      projects: [],
+      chats: [],
+      listings: [],
+      orders: [],
+      researchNotes: [],
+    };
+  }
+
   const defaultSalt = "ona_demo_salt_v1";
   const defaultHash = `${defaultSalt}:${crypto
     .scryptSync("ona-demo-2026", defaultSalt, 64)
@@ -300,7 +323,7 @@ export function readOnaDb(): OnaDatabase {
       ...defaults,
       ...parsed,
       user: { ...defaults.user, ...(parsed.user || {}) },
-      accounts: Array.isArray(parsed.accounts) && parsed.accounts.length > 0
+      accounts: Array.isArray(parsed.accounts)
         ? parsed.accounts
         : defaults.accounts,
       sessions:
