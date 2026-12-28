@@ -87,7 +87,7 @@ export function AgentBriefPanel({
         fetch("/api/social").then((r) => r.json()),
         fetch("/api/marketplace").then((r) => r.json()),
       ]);
-      const posts = socRes.posts || [];
+      const posts = socRes.chats || [];
       const listings = mktRes.listings || [];
       setSteps((prev) =>
         prev.map((s) =>

@@ -1,51 +1,119 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readOnaDb, writeOnaDb } from "@/lib/store";
+import {
+  attachSessionCookie,
+  clearSessionCookie,
+  createSessionToken,
+  destroySession,
+  getSessionContext,
+  hashPassword,
+  toPublicUser,
+  verifyPassword,
+} from "@/lib/auth";
+import { writeOnaDb } from "@/lib/store";
+import { OnaAccount } from "@/lib/types";
 
-export async function GET() {
-  const db = readOnaDb();
-  return NextResponse.json({ user: db.user });
+export async function GET(req: NextRequest) {
+  const { db, user } = await getSessionContext(req);
+  return NextResponse.json({
+    user,
+    accountsCount: db.accounts.length,
+  });
 }
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const db = readOnaDb();
-  const { mode, email, displayName } = body;
+  const { db, token } = await getSessionContext(req);
+  const { mode, email, password, displayName, role } = body;
 
   if (mode === "logout") {
-    db.user.signedIn = false;
-    writeOnaDb(db);
-    return NextResponse.json({
-      user: db.user,
+    destroySession(db, token);
+    const res = NextResponse.json({
+      user: toPublicUser(null),
       message: "You have signed out.",
     });
+    clearSessionCookie(res);
+    return res;
   }
 
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+
   if (mode === "login") {
-    if (!email?.trim()) {
+    if (!normalizedEmail) {
       return NextResponse.json({ error: "Email is required." }, { status: 400 });
     }
-    db.user.email = email.trim();
-    db.user.signedIn = true;
+    if (!password || typeof password !== "string") {
+      return NextResponse.json({ error: "Password is required." }, { status: 400 });
+    }
+
+    const account = db.accounts.find(
+      (a) => a.email.toLowerCase() === normalizedEmail
+    );
+    if (!account || !verifyPassword(password, account.passwordHash)) {
+      return NextResponse.json(
+        { error: "Invalid email or password." },
+        { status: 401 }
+      );
+    }
+
+    const newToken = createSessionToken();
+    db.sessions[newToken] = account.id;
     writeOnaDb(db);
-    return NextResponse.json({
-      user: db.user,
+
+    const res = NextResponse.json({
+      user: toPublicUser(account),
       message: "Welcome back. You are signed in.",
     });
+    attachSessionCookie(res, newToken);
+    return res;
   }
 
   if (mode === "signup") {
-    if (!email?.trim()) {
-      return NextResponse.json({ error: "Email is required." }, { status: 400 });
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return NextResponse.json(
+        { error: "A valid email address is required." },
+        { status: 400 }
+      );
     }
-    db.user.email = email.trim();
-    db.user.displayName =
-      displayName?.trim() || email.trim().split("@")[0] || "ONA Member";
-    db.user.signedIn = true;
+    if (!password || typeof password !== "string" || password.length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters." },
+        { status: 400 }
+      );
+    }
+
+    const exists = db.accounts.some(
+      (a) => a.email.toLowerCase() === normalizedEmail
+    );
+    if (exists) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+
+    const newAccount: OnaAccount = {
+      id: `usr_${Date.now()}`,
+      displayName:
+        (typeof displayName === "string" && displayName.trim()) ||
+        normalizedEmail.split("@")[0] ||
+        "ONA Member",
+      email: normalizedEmail,
+      passwordHash: hashPassword(password),
+      role: (typeof role === "string" && role.trim()) || "Creator",
+      createdAt: new Date().toISOString(),
+    };
+
+    db.accounts.push(newAccount);
+    const newToken = createSessionToken();
+    db.sessions[newToken] = newAccount.id;
     writeOnaDb(db);
-    return NextResponse.json({
-      user: db.user,
+
+    const res = NextResponse.json({
+      user: toPublicUser(newAccount),
       message: "Your account has been created.",
     });
+    attachSessionCookie(res, newToken);
+    return res;
   }
 
   return NextResponse.json({ error: "Invalid account action." }, { status: 400 });

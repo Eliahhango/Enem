@@ -1,740 +1,672 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
-  ArrowUpRight,
-  BookOpen,
-  CheckCircle2,
-  Clapperboard,
-  Cpu,
-  Layers3,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-  Store,
-  Users,
+  ArrowRight,
+  ChevronRight,
+  Menu,
+  Moon,
+  Sun,
+  X,
 } from "lucide-react";
-import {
-  OnaListing,
-  OnaPost,
-  OnaStudioProject,
-  OnaUser,
-  ResearchNote,
-  StudioStatus,
-} from "@/lib/types";
 
-interface AuditStep {
-  id: string;
-  label: string;
-  status: "pending" | "running" | "done";
-  detail?: string;
+type ShowcaseKey = "events" | "studios" | "social" | "marketplace" | "intelligence";
+
+interface ShowcaseItem {
+  key: ShowcaseKey;
+  title: string;
+  description: string;
+  headline: string;
+  metrics: { label: string; value: string }[];
+  highlights: string[];
 }
 
-const STUDIO_STATUSES: StudioStatus[] = [
-  "Planning",
-  "In progress",
-  "Review",
-  "Completed",
+const SHOWCASE_ITEMS: ShowcaseItem[] = [
+  {
+    key: "events",
+    title: "Events & Live Monitor",
+    description:
+      "Create, schedule, and monitor your own broadcasts, launches, and workshops independently.",
+    headline: "Your Events, Isolated Per Account",
+    metrics: [
+      { label: "Isolation", value: "Per-User" },
+      { label: "Statuses", value: "4 States" },
+      { label: "Sync", value: "Real-Time" },
+    ],
+    highlights: [
+      "Independent event creation and lifecycle controls per account",
+      "Track schedules, stream routes, and attendance in one monitor",
+      "Protected by scrypt-hashed session authentication",
+    ],
+  },
+  {
+    key: "studios",
+    title: "ONA Studios",
+    description:
+      "Organize productions across Live Streaming, Movies, Sports, and Kids with status tracking.",
+    headline: "Production Pipeline Across 4 Formats",
+    metrics: [
+      { label: "Categories", value: "4" },
+      { label: "Stages", value: "4" },
+      { label: "Format", value: "Live & VOD" },
+    ],
+    highlights: [
+      "Dedicated workflows for Live Streaming, Movies, Sports, and Kids",
+      "Filter by category and update production stages inline",
+      "Connected directly to your personal workspace",
+    ],
+  },
+  {
+    key: "social",
+    title: "ONA Social",
+    description:
+      "Telegram-style messaging with Direct chats, Groups, Channels, Communities, and media sharing.",
+    headline: "Messaging Built for Teams & Audiences",
+    metrics: [
+      { label: "Modes", value: "4" },
+      { label: "Media", value: "Uploads" },
+      { label: "Controls", value: "Pin & React" },
+    ],
+    highlights: [
+      "Two-pane workspace with search, unread counters, and type filters",
+      "Pin announcements, react to messages, and attach real files",
+      "Create new Groups, Channels, or Communities instantly",
+    ],
+  },
+  {
+    key: "marketplace",
+    title: "ONA Marketplace",
+    description:
+      "Apple-inspired product discovery with spotlight showcases, spec drawers, and Bag checkout.",
+    headline: "Clean Product Discovery & Checkout",
+    metrics: [
+      { label: "Currencies", value: "4" },
+      { label: "Checkout", value: "Bag Drawer" },
+      { label: "Publishing", value: "Self-Serve" },
+    ],
+    highlights: [
+      "Hero product spotlight and category shelf navigation",
+      "Slide-over Product Detail specs and Shopping Bag checkout",
+      "Publish digital, creative, tech, or education offers directly",
+    ],
+  },
+  {
+    key: "intelligence",
+    title: "ONA Intelligence",
+    description:
+      "Capture research notes, synthesize findings, and run live workspace audits with your agent.",
+    headline: "Structured Research & Agent Briefs",
+    metrics: [
+      { label: "Audit", value: "4-Step" },
+      { label: "Notes", value: "Per-User" },
+      { label: "Jump", value: "⌘K" },
+    ],
+    highlights: [
+      "Persistent personal research notes scoped to your account",
+      "Run live multi-step workspace health and module audits",
+      "Keyboard-first navigation across every ONA module",
+    ],
+  },
 ];
 
-const STATUS_DOT: Record<StudioStatus, string> = {
-  Planning: "bg-zinc-400",
-  "In progress": "bg-amber-400",
-  Review: "bg-indigo-400",
-  Completed: "bg-emerald-400",
-};
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  if (Number.isNaN(diffMs) || diffMs < 0) return "Just now";
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
-}
-
-export default function OverviewPage() {
-  const [user, setUser] = useState<OnaUser | null>(null);
-  const [projects, setProjects] = useState<OnaStudioProject[]>([]);
-  const [posts, setPosts] = useState<OnaPost[]>([]);
-  const [listings, setListings] = useState<OnaListing[]>([]);
-  const [notes, setNotes] = useState<ResearchNote[]>([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [lastSynced, setLastSynced] = useState<string>("");
-  const [updatingProjectId, setUpdatingProjectId] = useState<string | null>(
-    null
-  );
-
-  const [auditing, setAuditing] = useState(false);
-  const [auditSteps, setAuditSteps] = useState<AuditStep[]>([]);
-
-  const loadOverview = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [accRes, stuRes, socRes, mktRes, notesRes] = await Promise.all([
-        fetch("/api/account"),
-        fetch("/api/studios"),
-        fetch("/api/social"),
-        fetch("/api/marketplace"),
-        fetch("/api/notes"),
-      ]);
-
-      if (!accRes.ok || !stuRes.ok || !socRes.ok || !mktRes.ok || !notesRes.ok) {
-        throw new Error("One or more workspace services failed to respond.");
-      }
-
-      const [acc, stu, soc, mkt, nts] = await Promise.all([
-        accRes.json(),
-        stuRes.json(),
-        socRes.json(),
-        mktRes.json(),
-        notesRes.json(),
-      ]);
-
-      setUser(acc.user || null);
-      setProjects(stu.projects || []);
-      setPosts(soc.posts || []);
-      setListings(mkt.listings || []);
-      setNotes(nts.notes || []);
-      setLastSynced(
-        new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load workspace overview."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export default function LandingPage() {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeKey, setActiveKey] = useState<ShowcaseKey>("events");
+  const [signedInUser, setSignedInUser] = useState<string | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
-    loadOverview();
-  }, [loadOverview]);
+    const saved = localStorage.getItem("ona_theme");
+    const initial = saved === "light" ? "light" : "dark";
+    setTheme(initial);
+    document.documentElement.classList.toggle("dark", initial === "dark");
 
-  async function handleStatusChange(id: string, status: StudioStatus) {
-    setUpdatingProjectId(id);
-    try {
-      const res = await fetch("/api/studios", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(data.projects || []);
-      }
-    } finally {
-      setUpdatingProjectId(null);
-    }
+    const onScroll = () => setScrolled(window.scrollY > 64);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    fetch("/api/account")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.user?.signedIn) {
+          setSignedInUser(d.user.displayName || d.user.email);
+        }
+      })
+      .catch(() => {});
+
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem("ona_theme", next);
+    document.documentElement.classList.toggle("dark", next === "dark");
   }
 
-  async function runInlineAgentAudit() {
-    if (auditing) return;
-    setAuditing(true);
-    setAuditSteps([
-      { id: "a1", label: "Verifying account session", status: "running" },
-      { id: "a2", label: "Scanning Studios pipeline", status: "pending" },
-      { id: "a3", label: "Indexing Social & Marketplace", status: "pending" },
-      { id: "a4", label: "Checking Intelligence notes", status: "pending" },
-    ]);
-
-    try {
-      const acc = await fetch("/api/account").then((r) => r.json());
-      setAuditSteps((prev) =>
-        prev.map((s) =>
-          s.id === "a1"
-            ? {
-                ...s,
-                status: "done",
-                detail: acc.user?.signedIn ? "Signed in" : "Guest",
-              }
-            : s.id === "a2"
-            ? { ...s, status: "running" }
-            : s
-        )
-      );
-
-      const stu = await fetch("/api/studios").then((r) => r.json());
-      const stuList: OnaStudioProject[] = stu.projects || [];
-      setProjects(stuList);
-      setAuditSteps((prev) =>
-        prev.map((s) =>
-          s.id === "a2"
-            ? {
-                ...s,
-                status: "done",
-                detail: `${stuList.length} project${
-                  stuList.length === 1 ? "" : "s"
-                }`,
-              }
-            : s.id === "a3"
-            ? { ...s, status: "running" }
-            : s
-        )
-      );
-
-      const [soc, mkt] = await Promise.all([
-        fetch("/api/social").then((r) => r.json()),
-        fetch("/api/marketplace").then((r) => r.json()),
-      ]);
-      const socList: OnaPost[] = soc.posts || [];
-      const mktList: OnaListing[] = mkt.listings || [];
-      setPosts(socList);
-      setListings(mktList);
-      setAuditSteps((prev) =>
-        prev.map((s) =>
-          s.id === "a3"
-            ? {
-                ...s,
-                status: "done",
-                detail: `${socList.length} posts · ${mktList.length} offers`,
-              }
-            : s.id === "a4"
-            ? { ...s, status: "running" }
-            : s
-        )
-      );
-
-      const nts = await fetch("/api/notes").then((r) => r.json());
-      const ntsList: ResearchNote[] = nts.notes || [];
-      setNotes(ntsList);
-      setAuditSteps((prev) =>
-        prev.map((s) =>
-          s.id === "a4"
-            ? {
-                ...s,
-                status: "done",
-                detail: `${ntsList.length} note${
-                  ntsList.length === 1 ? "" : "s"
-                }`,
-              }
-            : s
-        )
-      );
-      setLastSynced(
-        new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      );
-    } finally {
-      setAuditing(false);
-    }
-  }
-
-  const inProgressCount = useMemo(
-    () => projects.filter((p) => p.status === "In progress").length,
-    [projects]
-  );
-
-  const completedCount = useMemo(
-    () => projects.filter((p) => p.status === "Completed").length,
-    [projects]
-  );
-
-  const activityFeed = useMemo(() => {
-    const items = [
-      ...projects.map((p) => ({
-        id: `act_${p.id}`,
-        title: p.title,
-        context: `Studios · ${p.status}`,
-        createdAt: p.createdAt,
-        href: "/studios",
-      })),
-      ...posts.map((p) => ({
-        id: `act_${p.id}`,
-        title: p.content.slice(0, 64) + (p.content.length > 64 ? "…" : ""),
-        context: `Social · ${p.author}`,
-        createdAt: p.createdAt,
-        href: "/social",
-      })),
-      ...listings.map((l) => ({
-        id: `act_${l.id}`,
-        title: l.title,
-        context: `Marketplace · ${l.currency} ${Number(
-          l.price
-        ).toLocaleString()}`,
-        createdAt: l.createdAt,
-        href: "/marketplace",
-      })),
-    ];
-
-    return items
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )
-      .slice(0, 5);
-  }, [projects, posts, listings]);
-
-  const modules = [
-    {
-      name: "ONA Intelligence",
-      desc: "Learning playbooks, research notes & gross-margin calculator.",
-      href: "/intelligence",
-      Icon: BookOpen,
-      metric: `${notes.length} note${notes.length === 1 ? "" : "s"} · 5 guides`,
-      accent: "bg-indigo-400",
-    },
-    {
-      name: "ONA Studios",
-      desc: "Plan creative productions and track delivery milestones.",
-      href: "/studios",
-      Icon: Clapperboard,
-      metric: `${projects.length} project${projects.length === 1 ? "" : "s"}`,
-      accent: "bg-amber-400",
-    },
-    {
-      name: "ONA Social",
-      desc: "Share updates and follow community conversations.",
-      href: "/social",
-      Icon: Users,
-      metric: `${posts.length} post${posts.length === 1 ? "" : "s"}`,
-      accent: "bg-zinc-400",
-    },
-    {
-      name: "ONA Marketplace",
-      desc: "Browse agricultural, digital, and creative offers.",
-      href: "/marketplace",
-      Icon: Store,
-      metric: `${listings.length} active offer${
-        listings.length === 1 ? "" : "s"
-      }`,
-      accent: "bg-emerald-400",
-    },
-  ];
+  const activeShowcase =
+    SHOWCASE_ITEMS.find((i) => i.key === activeKey) || SHOWCASE_ITEMS[0];
 
   return (
-    <div className="space-y-6">
-      {/* Clean Single-Tier Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.06]">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
-            Workspace overview
-          </h1>
-          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1 flex items-center gap-2">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-            <span>
-              {user?.signedIn
-                ? `${user.displayName} (${user.email})`
-                : "Guest session — sign in from Account to publish"}
-              {lastSynced ? ` · Synced ${lastSynced}` : ""}
+    <div className="min-h-screen bg-white dark:bg-[#121212] text-zinc-900 dark:text-white/90 transition-colors selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-[#121212]">
+      {/* Dual-State Header (Micro1-inspired floating pill on scroll) */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          scrolled ? "pt-3 px-4" : "pt-5 px-4 sm:px-8"
+        }`}
+      >
+        <div
+          className={`mx-auto transition-all duration-300 flex items-center justify-between gap-4 ${
+            scrolled
+              ? "max-w-4xl rounded-full border border-zinc-200 dark:border-[#313131] bg-white/90 dark:bg-[#191919]/90 backdrop-blur-xl px-4 py-2 shadow-sm"
+              : "max-w-6xl py-1"
+          }`}
+        >
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-white text-white dark:text-[#121212] flex items-center justify-center text-xs font-bold tracking-tight">
+              O
+            </div>
+            <span className="font-semibold text-base tracking-tight text-zinc-900 dark:text-white">
+              ONA.
             </span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={loadOverview}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#121318] hover:bg-zinc-50 dark:hover:bg-[#191B22] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#8A8F98] ${
-                loading ? "animate-spin" : ""
-              }`}
-            />
-            <span>Sync</span>
-          </button>
-
-          <Link
-            href="/intelligence"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-[#090A0D] text-xs font-semibold transition-colors"
-          >
-            <span>Open Intelligence</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
-        </div>
-      </div>
 
-      {/* Error State */}
-      {error && (
-        <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs text-rose-800 dark:text-rose-200">
-            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadOverview}
-            className="px-3 py-1 rounded-lg border border-rose-300 dark:border-rose-400/30 bg-white dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-xs font-medium text-rose-700 dark:text-rose-100 cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Compact Unified KPI Strip */}
-      <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200/80 dark:divide-white/[0.06]">
-          {[
-            {
-              label: "Studio Projects",
-              value: projects.length,
-              sub: `${inProgressCount} active · ${completedCount} done`,
-              dot: "bg-amber-500 dark:bg-amber-400",
-              href: "/studios",
-            },
-            {
-              label: "Community Posts",
-              value: posts.length,
-              sub: "ONA Social feed",
-              dot: "bg-zinc-400",
-              href: "/social",
-            },
-            {
-              label: "Marketplace Offers",
-              value: listings.length,
-              sub: "Active catalogue",
-              dot: "bg-emerald-500 dark:bg-emerald-400",
-              href: "/marketplace",
-            },
-            {
-              label: "Research Notes",
-              value: notes.length,
-              sub: "Intelligence notes",
-              dot: "bg-indigo-500 dark:bg-indigo-400",
-              href: "/intelligence",
-            },
-          ].map((metric) => (
-            <Link
-              key={metric.label}
-              href={metric.href}
-              className="group px-5 py-4 hover:bg-zinc-50/80 dark:hover:bg-white/[0.025] transition-colors flex flex-col justify-between gap-2.5"
+          {/* Center Nav */}
+          <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-zinc-600 dark:text-white/60">
+            <a
+              href="#platform"
+              className="hover:text-zinc-900 dark:hover:text-white transition-colors"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-zinc-500 dark:text-[#8A8F98]">
-                  {metric.label}
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-zinc-300 dark:text-[#52555E] group-hover:text-zinc-700 dark:group-hover:text-[#EDEDEF] transition-colors" />
-              </div>
-
-              <div className="flex items-baseline gap-2.5">
-                {loading ? (
-                  <div className="h-7 w-10 rounded bg-zinc-100 dark:bg-white/[0.06] animate-pulse" />
-                ) : (
-                  <span className="text-2xl font-medium font-mono tabular-nums tracking-[-0.03em] text-zinc-900 dark:text-[#EDEDEF]">
-                    {metric.value}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-[#63666F] truncate">
-                  <span className={`w-1.5 h-1.5 rounded-full ${metric.dot}`} />
-                  {metric.sub}
-                </span>
-              </div>
+              Platform
+            </a>
+            <a
+              href="#architecture"
+              className="hover:text-zinc-900 dark:hover:text-white transition-colors"
+            >
+              Architecture
+            </a>
+            <Link
+              href="/status"
+              className="hover:text-zinc-900 dark:hover:text-white transition-colors"
+            >
+              Status
             </Link>
-          ))}
-        </div>
-      </div>
+          </nav>
 
-      {/* Asymmetric 2:1 Workspace Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left 8 Cols: Active Studio Pipeline + Connected Modules */}
-        <div className="lg:col-span-8 space-y-5">
-          {/* Active Studio Pipeline */}
-          <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/[0.06] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-[13px] font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                  Active Studio Pipeline
-                </h2>
-                <span className="text-[11px] font-mono text-zinc-400 dark:text-[#63666F] tabular-nums">
-                  {projects.length}
-                </span>
-              </div>
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="p-2 rounded-lg text-zinc-600 dark:text-white/60 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+
+            {signedInUser ? (
               <Link
-                href="/studios"
-                className="text-xs font-medium text-zinc-500 dark:text-[#8A8F98] hover:text-zinc-900 dark:hover:text-[#EDEDEF] inline-flex items-center gap-1 transition-colors"
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 dark:bg-white/90 text-white dark:text-[#121212] pl-3.5 pr-1.5 py-1.5 text-[13px] font-medium hover:opacity-90 transition-opacity"
               >
-                Manage <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>Open Workspace</span>
+                <span className="w-6 h-6 rounded-md bg-white/15 dark:bg-[#121212] text-white flex items-center justify-center">
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </span>
               </Link>
-            </div>
-
-            {loading ? (
-              <div className="p-5 space-y-2.5">
-                {[1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="h-11 rounded-lg bg-zinc-100 dark:bg-white/[0.04] animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : !user?.signedIn ? (
-              <div className="p-6 text-center space-y-2.5">
-                <p className="text-xs text-zinc-500 dark:text-[#8A8F98]">
-                  Sign in to view and manage your private Studio projects.
-                </p>
-                <Link
-                  href="/account"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111113] dark:bg-white/[0.08] hover:bg-zinc-800 dark:hover:bg-white/[0.14] text-white text-xs font-medium border border-transparent dark:border-white/[0.08]"
-                >
-                  Open Account <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            ) : projects.length === 0 ? (
-              <div className="p-6 text-center space-y-2.5">
-                <p className="text-xs text-zinc-500 dark:text-[#8A8F98]">
-                  No studio projects created yet.
-                </p>
-                <Link
-                  href="/studios"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-dashed border-zinc-300 dark:border-white/[0.14] hover:border-zinc-400 dark:hover:border-white/[0.25] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF]"
-                >
-                  Create first project <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
             ) : (
-              <div className="divide-y divide-zinc-100 dark:divide-white/[0.04]">
-                {projects.slice(0, 4).map((p) => (
-                  <div
-                    key={p.id}
-                    className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-zinc-50/80 dark:hover:bg-white/[0.02] transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-7 h-7 rounded-md border border-zinc-200 dark:border-white/[0.07] bg-zinc-50 dark:bg-[#181920] flex items-center justify-center text-zinc-500 dark:text-[#8A8F98] shrink-0">
-                        <Clapperboard className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-zinc-900 dark:text-[#EDEDEF] truncate">
-                          {p.title}
-                        </p>
-                        <p className="text-xs text-zinc-500 dark:text-[#63666F] truncate">
-                          {p.description || "No description"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Single Unified Status Selector (Dot + Select) */}
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] shrink-0">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          STATUS_DOT[p.status]
-                        }`}
-                      />
-                      <select
-                        aria-label={`Status for ${p.title}`}
-                        disabled={updatingProjectId === p.id}
-                        value={p.status}
-                        onChange={(e) =>
-                          handleStatusChange(
-                            p.id,
-                            e.target.value as StudioStatus
-                          )
-                        }
-                        className="bg-transparent text-xs font-medium text-zinc-800 dark:text-[#E4E4E7] focus:outline-none cursor-pointer disabled:opacity-50"
-                      >
-                        {STUDIO_STATUSES.map((s) => (
-                          <option
-                            key={s}
-                            value={s}
-                            className="bg-white dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF]"
-                          >
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Connected Modules (Tighter 2x2 Bento) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-zinc-400 dark:text-[#52555E]">
-                Connected modules
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-[#63666F]">
-                <Layers3 className="w-3.5 h-3.5" />
-                Unified ONA workspace
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {modules.map(({ name, desc, href, Icon, metric, accent }) => (
+              <>
                 <Link
-                  key={href}
-                  href={href}
-                  className="group rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:bg-zinc-50/70 dark:hover:bg-[#15161C] hover:border-zinc-300 dark:hover:border-white/[0.13] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-4 transition-all flex flex-col justify-between gap-3.5"
+                  href="/login"
+                  className="hidden sm:inline-flex px-3 py-1.5 text-[13px] font-medium text-zinc-700 dark:text-white/75 hover:text-zinc-900 dark:hover:text-white transition-colors"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#181920] flex items-center justify-center text-zinc-500 dark:text-[#8A8F98] group-hover:text-zinc-900 dark:group-hover:text-[#EDEDEF] transition-colors">
-                          <Icon className="w-3.5 h-3.5" />
-                        </div>
-                        <h3 className="text-[13px] font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                          {name}
-                        </h3>
-                      </div>
-                      <span className={`w-5 h-[2px] rounded-full ${accent}`} />
-                    </div>
-                    <p className="text-xs text-zinc-500 dark:text-[#8A8F98] leading-relaxed">
-                      {desc}
-                    </p>
-                  </div>
-
-                  <div className="pt-2.5 border-t border-zinc-100 dark:border-white/[0.05] flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-zinc-500 dark:text-[#63666F] tabular-nums">
-                      {metric}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-[#8A8F98] group-hover:text-zinc-900 dark:group-hover:text-[#EDEDEF] transition-colors">
-                      Open <ArrowUpRight className="w-3 h-3" />
-                    </span>
-                  </div>
+                  Log in
                 </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right 4 Cols: Workspace Agent + Live Activity */}
-        <div className="lg:col-span-4 space-y-5">
-          {/* Workspace Agent Telemetry Card */}
-          <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-[#181920] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Cpu className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-[13px] font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                    Workspace Agent
-                  </h2>
-                  <p className="text-[11px] text-zinc-500 dark:text-[#63666F]">
-                    On-demand module audit
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-[#8A8F98]">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    auditing
-                      ? "bg-indigo-500 dark:bg-indigo-400 animate-pulse"
-                      : "bg-emerald-500 dark:bg-emerald-400"
-                  }`}
-                />
-                {auditing ? "Running" : "Ready"}
-              </span>
-            </div>
-
-            {auditSteps.length === 0 ? (
-              <p className="text-xs text-zinc-500 dark:text-[#8A8F98] leading-relaxed">
-                Run an on-demand check across Account, Studios, Social,
-                Marketplace, and Intelligence notes.
-              </p>
-            ) : (
-              <div className="rounded-lg border border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0B0C0F] divide-y divide-zinc-100 dark:divide-white/[0.05]">
-                {auditSteps.map((s) => (
-                  <div
-                    key={s.id}
-                    className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {s.status === "running" ? (
-                        <Loader2 className="w-3 h-3 text-indigo-500 dark:text-indigo-400 animate-spin shrink-0" />
-                      ) : s.status === "done" ? (
-                        <CheckCircle2 className="w-3 h-3 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                      ) : (
-                        <span className="w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-700 shrink-0" />
-                      )}
-                      <span className="text-zinc-700 dark:text-[#D4D4D8] truncate">
-                        {s.label}
-                      </span>
-                    </div>
-                    {s.detail && (
-                      <span className="font-mono text-[10px] text-zinc-500 dark:text-[#63666F] shrink-0">
-                        {s.detail}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 dark:bg-white/90 text-white dark:text-[#121212] pl-3.5 pr-1.5 py-1.5 text-[13px] font-medium hover:opacity-90 transition-opacity"
+                >
+                  <span>Get started</span>
+                  <span className="w-6 h-6 rounded-md bg-white/15 dark:bg-[#121212] text-white flex items-center justify-center">
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              </>
             )}
 
             <button
               type="button"
-              onClick={runInlineAgentAudit}
-              disabled={auditing}
-              className="w-full py-2 px-3 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-[#090A0D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+              onClick={() => setMobileMenu((v) => !v)}
+              aria-label="Toggle menu"
+              className="md:hidden p-2 rounded-lg text-zinc-700 dark:text-white/75 hover:bg-zinc-900/5 dark:hover:bg-white/10"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>
-                {auditing ? "Auditing workspace…" : "Run Workspace Audit"}
-              </span>
+              {mobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
+        </div>
 
-          {/* Live Activity Feed */}
-          <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/[0.06] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[13px] font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                  Live activity
-                </h2>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-              </div>
-              <span className="text-[11px] font-mono text-zinc-400 dark:text-[#63666F] tabular-nums">
-                {activityFeed.length} recent
-              </span>
-            </div>
+        {/* Mobile Drawer */}
+        {mobileMenu && (
+          <div className="md:hidden mt-2 mx-auto max-w-6xl rounded-xl border border-zinc-200 dark:border-[#313131] bg-white dark:bg-[#191919] p-4 space-y-3 shadow-lg">
+            <a
+              href="#platform"
+              onClick={() => setMobileMenu(false)}
+              className="block text-sm font-medium text-zinc-700 dark:text-white/80 py-1.5"
+            >
+              Platform
+            </a>
+            <a
+              href="#architecture"
+              onClick={() => setMobileMenu(false)}
+              className="block text-sm font-medium text-zinc-700 dark:text-white/80 py-1.5"
+            >
+              Architecture
+            </a>
+            <Link
+              href="/status"
+              onClick={() => setMobileMenu(false)}
+              className="block text-sm font-medium text-zinc-700 dark:text-white/80 py-1.5"
+            >
+              System Status
+            </Link>
+            {!signedInUser && (
+              <Link
+                href="/login"
+                onClick={() => setMobileMenu(false)}
+                className="block text-sm font-medium text-zinc-900 dark:text-white py-1.5"
+              >
+                Log in
+              </Link>
+            )}
+          </div>
+        )}
+      </header>
 
-            {loading ? (
-              <div className="p-4 space-y-2.5">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="h-10 rounded-lg bg-zinc-100 dark:bg-white/[0.04] animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : activityFeed.length === 0 ? (
-              <p className="p-5 text-xs text-zinc-500 dark:text-[#63666F]">
-                No recent activity recorded yet.
-              </p>
+      {/* Band 1: Full-Bleed Editorial Hero with Atmospheric Landscape */}
+      <section className="relative min-h-[92vh] flex items-center justify-center px-6 pt-28 pb-20 overflow-hidden">
+        <img
+          src="/images/hero-landscape-light.jpg"
+          alt="Minimalist daylight alpine horizon"
+          className="dark:hidden absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <img
+          src="/images/hero-landscape.jpg"
+          alt="Minimalist dusk mountain horizon"
+          className="hidden dark:block absolute inset-0 w-full h-full object-cover object-center"
+        />
+        {/* Crisp edge vignette: keeps White Mode mountains vivid while preserving text legibility */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-white dark:from-[#121212]/55 dark:via-[#121212]/45 dark:to-[#121212]"
+        />
+        <div
+          aria-hidden="true"
+          className="dark:hidden absolute inset-0 bg-[radial-gradient(ellipse_62%_48%_at_50%_50%,rgba(255,255,255,0.72),transparent_100%)]"
+        />
+
+        <div className="relative max-w-4xl mx-auto text-center space-y-7">
+          <h1 className="text-4xl sm:text-5xl lg:text-[64px] font-normal tracking-[-0.025em] leading-[1.12] text-zinc-900 dark:text-white/95">
+            One platform to run intelligence, studios, social, and commerce
+          </h1>
+
+          <p className="max-w-xl mx-auto text-base sm:text-lg text-zinc-600 dark:text-white/65 leading-relaxed">
+            Create independent accounts, monitor your own live events, produce media across four studio formats, and collaborate in real time.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {signedInUser ? (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-3 rounded-lg bg-zinc-900 dark:bg-white/90 text-white dark:text-[#121212] pl-5 pr-2 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+              >
+                <span>Go to Dashboard</span>
+                <span className="w-7 h-7 rounded-md bg-white/15 dark:bg-[#121212] text-white flex items-center justify-center">
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </Link>
             ) : (
-              <div className="divide-y divide-zinc-100 dark:divide-white/[0.04]">
-                {activityFeed.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className="block px-5 py-3 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-medium text-zinc-900 dark:text-[#EDEDEF] truncate">
-                        {item.title}
-                      </p>
-                      <span className="text-[10px] font-mono text-zinc-400 dark:text-[#52555E] shrink-0">
-                        {formatRelativeTime(item.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-zinc-500 dark:text-[#63666F] mt-0.5 truncate">
-                      {item.context}
-                    </p>
-                  </Link>
-                ))}
-              </div>
+              <>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-3 rounded-lg bg-zinc-900 dark:bg-white/90 text-white dark:text-[#121212] pl-5 pr-2 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+                >
+                  <span>Create your account</span>
+                  <span className="w-7 h-7 rounded-md bg-white/15 dark:bg-[#121212] text-white flex items-center justify-center">
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 dark:border-[#313131] bg-white/90 dark:bg-[#191919]/90 px-5 py-2.5 text-sm font-medium text-zinc-900 dark:text-white/90 hover:bg-zinc-100 dark:hover:bg-[#242424] transition-colors"
+                >
+                  Sign in
+                </Link>
+              </>
             )}
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Band 2: Micro1-Style Interactive 2-Column Product Showcase */}
+      <section id="platform" className="max-w-6xl mx-auto px-6 py-24 sm:py-32">
+        <div className="max-w-2xl mx-auto text-center space-y-4 mb-16 sm:mb-20">
+          <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.02em] text-zinc-900 dark:text-white/95">
+            ONA Intelligence &amp; Modules
+          </h2>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-white/60 leading-relaxed">
+            Every workspace module shares one monochrome design system and isolated user session architecture.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left Interactive Selector */}
+          <div className="lg:col-span-5 divide-y divide-zinc-200 dark:divide-white/[0.08] border-y border-zinc-200 dark:border-white/[0.08]">
+            {SHOWCASE_ITEMS.map((item) => {
+              const active = item.key === activeKey;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveKey(item.key)}
+                  className="w-full text-left py-5 px-2 transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h3
+                      className={`text-xl sm:text-2xl font-normal tracking-[-0.01em] transition-colors ${
+                        active
+                          ? "text-zinc-900 dark:text-white/95"
+                          : "text-zinc-400 dark:text-white/35 group-hover:text-zinc-700 dark:group-hover:text-white/70"
+                      }`}
+                    >
+                      {item.title}
+                    </h3>
+                    <ChevronRight
+                      className={`w-5 h-5 transition-all ${
+                        active
+                          ? "text-zinc-900 dark:text-white translate-x-0.5"
+                          : "text-zinc-300 dark:text-white/20"
+                      }`}
+                    />
+                  </div>
+                  <p
+                    className={`mt-2 text-sm leading-relaxed transition-colors ${
+                      active
+                        ? "text-zinc-600 dark:text-white/65"
+                        : "text-zinc-400 dark:text-white/35"
+                    }`}
+                  >
+                    {item.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Product Artwork + Live Preview */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24">
+            <div className="border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] overflow-hidden">
+              <div className="aspect-[16/9] w-full overflow-hidden border-b border-zinc-200 dark:border-[#313131] bg-[#F4F4F5] dark:bg-[#191919]">
+                <img
+                  src="/images/ona-showcase.jpg"
+                  alt="ONA architectural workspace preview"
+                  className="w-full h-full object-cover invert brightness-105 contrast-90 dark:invert-0 dark:brightness-100 dark:contrast-100"
+                />
+              </div>
+
+              <div className="p-6 sm:p-8 space-y-6">
+                <div className="flex items-center justify-between gap-3 border-b border-zinc-200 dark:border-white/[0.08] pb-4">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-zinc-500 dark:text-white/55">
+                    {activeShowcase.title}
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400 dark:text-white/40">
+                    /{activeShowcase.key}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="text-xl sm:text-2xl font-normal text-zinc-900 dark:text-white/95">
+                    {activeShowcase.headline}
+                  </h4>
+                  <p className="text-sm text-zinc-600 dark:text-white/60 leading-relaxed">
+                    {activeShowcase.description}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  {activeShowcase.metrics.map((m) => (
+                    <div
+                      key={m.label}
+                      className="border border-zinc-200 dark:border-[#313131] bg-white dark:bg-[#121212] p-3.5"
+                    >
+                      <p className="text-[11px] text-zinc-500 dark:text-white/50">
+                        {m.label}
+                      </p>
+                      <p className="mt-1 text-base sm:text-lg font-mono font-medium text-zinc-900 dark:text-white/95">
+                        {m.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <ul className="space-y-2 pt-1">
+                  {activeShowcase.highlights.map((h) => (
+                    <li
+                      key={h}
+                      className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-white/75"
+                    >
+                      <span className="mt-2 w-1 h-1 rounded-full bg-zinc-900 dark:bg-white/70 shrink-0" />
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <Link
+                  href={signedInUser ? "/dashboard" : "/signup"}
+                  className="w-full inline-flex items-center justify-center gap-2 border border-zinc-300 dark:border-[#313131] bg-white dark:bg-[#121212] hover:bg-zinc-100 dark:hover:bg-[#242424] py-2.5 text-xs font-medium text-zinc-900 dark:text-white/90 transition-colors"
+                >
+                  <span>{signedInUser ? "Open in Workspace" : "Get started with ONA"}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 3: Positioning Statement */}
+      <section className="border-y border-zinc-200 dark:border-white/[0.08] py-16 px-6">
+        <div className="max-w-4xl mx-auto text-center space-y-5">
+          <p className="text-2xl sm:text-4xl font-normal tracking-[-0.015em] text-zinc-900 dark:text-white/90">
+            Built for independent creators, teams, and multi-user operations
+          </p>
+          <p className="text-xs font-mono uppercase tracking-[0.16em] text-zinc-400 dark:text-white/40">
+            Events · Studios · Social · Marketplace · Intelligence
+          </p>
+        </div>
+      </section>
+
+      {/* Band 4: Architecture Cards (Micro1 sharp 3-column monochrome grid) */}
+      <section id="architecture" className="max-w-6xl mx-auto px-6 py-24 sm:py-32">
+        <div className="max-w-2xl mx-auto text-center space-y-4 mb-14">
+          <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.02em] text-zinc-900 dark:text-white/95">
+            Scalable Architecture
+          </h2>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-white/60 leading-relaxed">
+            Every user account operates with isolated sessions, independent event tracking, and verified service health.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            {
+              title: "Multi-User Isolation",
+              sub: "Individual accounts & scrypt session cookies",
+              bars: [
+                { label: "Per-User Events", pct: "100%", primary: true },
+                { label: "Studio Ownership", pct: "100%", primary: false },
+                { label: "Research Notes", pct: "100%", primary: false },
+              ],
+            },
+            {
+              title: "Studio & Social Engine",
+              sub: "4 media categories + Telegram-style channels",
+              bars: [
+                { label: "Live Streaming & Sports", pct: "96%", primary: true },
+                { label: "Movies & Kids", pct: "92%", primary: false },
+                { label: "Groups & Communities", pct: "90%", primary: false },
+              ],
+            },
+            {
+              title: "Commerce & Monitoring",
+              sub: "Apple-style storefront + live health probes",
+              bars: [
+                { label: "Storefront & Bag", pct: "98%", primary: true },
+                { label: "Live Health API", pct: "99%", primary: false },
+                { label: "Responsive UI", pct: "100%", primary: false },
+              ],
+            },
+          ].map((card) => (
+            <div
+              key={card.title}
+              className="border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] p-6 flex flex-col justify-between gap-6"
+            >
+              <div className="space-y-1.5">
+                <h3 className="text-xl font-normal text-zinc-900 dark:text-white/95">
+                  {card.title}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-white/55">
+                  {card.sub}
+                </p>
+              </div>
+
+              <div className="space-y-3.5">
+                {card.bars.map((bar) => (
+                  <div key={bar.label} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-zinc-700 dark:text-white/80">
+                        {bar.label}
+                      </span>
+                      <span className="font-mono text-zinc-500 dark:text-white/55">
+                        {bar.pct}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-zinc-200 dark:bg-white/[0.08] overflow-hidden">
+                      <div
+                        className={`h-full ${
+                          bar.primary
+                            ? "bg-zinc-900 dark:bg-white/90"
+                            : "bg-zinc-400 dark:bg-white/30"
+                        }`}
+                        style={{ width: bar.pct }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <Link
+                href="/status"
+                className="w-full inline-flex items-center justify-center border border-zinc-200 dark:border-[#313131] bg-white dark:bg-[#121212] hover:bg-zinc-100 dark:hover:bg-[#242424] py-2 text-xs font-medium text-zinc-800 dark:text-white/85 transition-colors"
+              >
+                Inspect system status
+              </Link>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-12 text-center">
+          <Link
+            href={signedInUser ? "/dashboard" : "/signup"}
+            className="inline-flex items-center gap-3 rounded-lg bg-zinc-900 dark:bg-white/90 text-white dark:text-[#121212] pl-5 pr-2 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <span>{signedInUser ? "Enter Dashboard" : "Launch your workspace"}</span>
+            <span className="w-7 h-7 rounded-md bg-white/15 dark:bg-[#121212] text-white flex items-center justify-center">
+              <ChevronRight className="w-4 h-4" />
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Band 5: Editorial Footer */}
+      <footer className="border-t border-zinc-200 dark:border-white/[0.08] py-16 px-6">
+        <div className="max-w-6xl mx-auto space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <h2 className="text-2xl sm:text-4xl font-normal tracking-[-0.015em] text-zinc-900 dark:text-white/90 max-w-lg">
+              Everything you create, connected in one workspace
+            </h2>
+            <Link
+              href="/signup"
+              className="text-xs font-mono uppercase tracking-[0.14em] text-zinc-900 dark:text-white hover:underline"
+            >
+              Start workspace →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 pt-6 border-t border-zinc-200/70 dark:border-white/[0.06] text-xs">
+            <div className="space-y-3">
+              <p className="font-semibold text-zinc-900 dark:text-white">
+                ONA.
+              </p>
+              <p className="text-zinc-500 dark:text-white/50 leading-relaxed">
+                Multi-user platform for intelligence, studios, social channels, and digital commerce.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <p className="font-semibold text-zinc-900 dark:text-white">
+                Workspace
+              </p>
+              <Link href="/dashboard" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Overview &amp; Events
+              </Link>
+              <Link href="/studios" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Studios
+              </Link>
+              <Link href="/social" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Social
+              </Link>
+              <Link href="/marketplace" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Marketplace
+              </Link>
+            </div>
+            <div className="space-y-2.5">
+              <p className="font-semibold text-zinc-900 dark:text-white">
+                Account
+              </p>
+              <Link href="/signup" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Sign up
+              </Link>
+              <Link href="/login" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Log in
+              </Link>
+              <Link href="/account" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Account settings
+              </Link>
+            </div>
+            <div className="space-y-2.5">
+              <p className="font-semibold text-zinc-900 dark:text-white">
+                Reliability
+              </p>
+              <Link href="/status" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                System Status
+              </Link>
+              <Link href="/intelligence" className="block text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white">
+                Intelligence
+              </Link>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-400 dark:text-white/40">
+            <span>© {new Date().getFullYear()} ONA Platform. All rights reserved.</span>
+            <span className="font-mono">Operational · Multi-User Ready</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

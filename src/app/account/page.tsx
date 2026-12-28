@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LogIn, LogOut, ShieldCheck, UserCircle2, UserPlus } from "lucide-react";
 import { SectionHeader, SurfaceCard } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
 export default function AccountPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [display, setDisplay] = useState("");
@@ -40,11 +42,15 @@ export default function AccountPage() {
       const res = await fetch("/api/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, email, displayName: display }),
+        body: JSON.stringify({ mode, email, password, displayName: display }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Account action failed.");
       setNote(data.message || "");
+      if (mode === "logout") {
+        router.push("/login");
+        return;
+      }
       await refresh();
     } catch (err) {
       setNote(

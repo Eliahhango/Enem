@@ -20,7 +20,7 @@ import {
 import { AgentBriefPanel } from "./ui/AgentBriefPanel";
 
 const WORKSPACE_NAV = [
-  { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/intelligence", label: "Intelligence", icon: BookOpen },
   { href: "/studios", label: "Studios", icon: Clapperboard },
 ];
@@ -34,7 +34,17 @@ const ALL_NAV = [
   ...WORKSPACE_NAV,
   ...NETWORK_NAV,
   { href: "/account", label: "Account", icon: User },
+  { href: "/status", label: "Status", icon: Cpu },
 ];
+
+const WORKSPACE_ROUTES = new Set([
+  "/dashboard",
+  "/intelligence",
+  "/studios",
+  "/social",
+  "/marketplace",
+  "/account",
+]);
 
 export function OnaShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -43,8 +53,11 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mounted, setMounted] = useState(false);
+
+  const isWorkspaceRoute = WORKSPACE_ROUTES.has(pathname);
 
   const currentNav =
     ALL_NAV.find((item) => item.href === pathname) || ALL_NAV[0];
@@ -65,13 +78,25 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/account")
       .then((r) => r.json())
       .then((d) => {
-        setUserEmail(d.user?.signedIn ? d.user.email : null);
+        if (cancelled) return;
+        const signedIn = Boolean(d.user?.signedIn);
+        setUserEmail(signedIn ? d.user.email : null);
+        setAuthChecked(true);
+        if (!signedIn && isWorkspaceRoute) {
+          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+        }
       })
-      .catch(() => {});
-  }, [pathname]);
+      .catch(() => {
+        if (!cancelled) setAuthChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, isWorkspaceRoute, router]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -101,8 +126,20 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (!isWorkspaceRoute) {
+    return <>{children}</>;
+  }
+
+  if (authChecked && !userEmail) {
+    return (
+      <div className="min-h-screen bg-[#ECECEF] dark:bg-[#090A0D] flex items-center justify-center text-xs text-zinc-500 dark:text-[#8A8F98]">
+        Redirecting to sign in…
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#ECECEF] dark:bg-[#111113] text-zinc-900 dark:text-[#EDEDEF] md:p-2.5 md:gap-2.5 transition-colors">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#ECECEF] dark:bg-[#181920] text-zinc-900 dark:text-[#EDEDEF] md:p-2.5 md:gap-2.5 transition-colors">
       {/* Left Navigation Rail */}
       <aside className="hidden md:flex md:w-[230px] md:flex-col md:shrink-0 justify-between py-3 px-2.5 text-zinc-600 dark:text-zinc-300">
         <div className="space-y-6">
@@ -232,9 +269,9 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Framed Workspace Sheet (Unified Dark/Light across ALL pages) */}
-      <div className="flex-1 min-w-0 flex flex-col bg-[#F8F9FB] dark:bg-[#090A0D] text-zinc-900 dark:text-[#EDEDEF] md:rounded-2xl overflow-hidden border border-zinc-200/80 dark:border-white/[0.08] shadow-sm transition-colors">
+      <div className="flex-1 min-w-0 flex flex-col bg-[#F8F9FB] dark:bg-[#14151B] text-zinc-900 dark:text-[#EDEDEF] md:rounded-2xl overflow-hidden border border-zinc-200/80 dark:border-white/[0.08] shadow-sm transition-colors">
         {/* Top Utility Bar */}
-        <header className="h-13 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/90 dark:bg-[#090A0D]/90 backdrop-blur-md px-4 sm:px-7 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <header className="h-13 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/90 dark:bg-[#14151B]/90 backdrop-blur-md px-4 sm:px-7 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="md:hidden font-bold text-zinc-900 dark:text-white">
               ONA

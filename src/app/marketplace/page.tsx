@@ -1,78 +1,150 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Plus, Search, Store, Tag } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Check,
+  Loader2,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   MarketplaceCategory,
   MarketplaceCurrency,
   OnaListing,
 } from "@/lib/types";
-import { SectionHeader, SurfaceCard } from "@/components/ui/Card";
-import { CategoryPill } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 
 const CATEGORIES: ("All" | MarketplaceCategory)[] = [
   "All",
-  "Agriculture",
-  "Digital",
-  "Education",
-  "Creative services",
   "Technology",
+  "Agriculture",
+  "Creative services",
+  "Education",
+  "Digital",
   "Other",
 ];
 
 const CURRENCIES: MarketplaceCurrency[] = ["TZS", "USD", "KES", "EUR"];
 
+interface BagItem {
+  listing: OnaListing;
+  qty: number;
+}
+
 export default function MarketplacePage() {
   const [items, setItems] = useState<OnaListing[]>([]);
-  const [note, setNote] = useState("Loading marketplace…");
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("All");
-  const [showForm, setShowForm] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
 
+  // Apple-style drawers & modals
+  const [inspectItem, setInspectItem] = useState<OnaListing | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [bag, setBag] = useState<BagItem[]>([]);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState("");
+
+  // Publish modal
+  const [showPublish, setShowPublish] = useState(false);
   const [title, setTitle] = useState("");
+  const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState<MarketplaceCurrency>("TZS");
-  const [kind, setKind] = useState<MarketplaceCategory>("Agriculture");
+  const [kind, setKind] = useState<MarketplaceCategory>("Technology");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await fetch("/api/marketplace");
       const data = await res.json();
       setSignedIn(Boolean(data.signedIn));
       setItems(data.listings || []);
-      setNote(
-        data.listings?.length
-          ? ""
-          : "No listings yet. Be the first to publish an offer."
-      );
-    } catch {
-      setNote("Unable to load marketplace listings.");
+    } finally {
+      setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   const filtered = useMemo(
     () =>
       items.filter(
         (x) =>
           (category === "All" || x.category === category) &&
-          `${x.title} ${x.description}`
+          `${x.title} ${x.tagline} ${x.description}`
             .toLowerCase()
             .includes(search.toLowerCase())
       ),
     [items, category, search]
   );
 
+  const featured = useMemo(
+    () => filtered.find((x) => x.featured) || filtered[0] || null,
+    [filtered]
+  );
+
+  const secondaryItems = useMemo(
+    () => filtered.filter((x) => x.id !== featured?.id),
+    [filtered, featured]
+  );
+
+  function addToBag(listing: OnaListing) {
+    setBag((prev) => {
+      const existing = prev.find((i) => i.listing.id === listing.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.listing.id === listing.id ? { ...i, qty: i.qty + 1 } : i
+        );
+      }
+      return [...prev, { listing, qty: 1 }];
+    });
+    setBagOpen(true);
+  }
+
+  function removeFromBag(listingId: string) {
+    setBag((prev) => prev.filter((i) => i.listing.id !== listingId));
+  }
+
+  async function checkoutBag() {
+    if (!bag.length || checkingOut) return;
+    setCheckingOut(true);
+    try {
+      const res = await fetch("/api/marketplace", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "checkout",
+          items: bag.map((b) => ({
+            listingId: b.listing.id,
+            title: b.listing.title,
+            price: b.listing.price,
+            currency: b.listing.currency,
+            qty: b.qty,
+          })),
+        }),
+      });
+      if (res.ok) {
+        setBag([]);
+        setOrderSuccess("Order confirmed and saved to your ONA workspace.");
+        setTimeout(() => setOrderSuccess(""), 3500);
+      }
+    } finally {
+      setCheckingOut(false);
+    }
+  }
+
   async function publish(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || Number(price) < 0) return;
+    if (!title.trim() || Number(price) < 0 || busy) return;
     setBusy(true);
     try {
       const res = await fetch("/api/marketplace", {
@@ -80,6 +152,7 @@ export default function MarketplacePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
+          tagline: tagline.trim(),
           description: description.trim(),
           price: Number(price),
           currency,
@@ -87,162 +160,61 @@ export default function MarketplacePage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not publish listing.");
-      setTitle("");
-      setDescription("");
-      setPrice("");
-      setShowForm(false);
-      setItems(data.listings || []);
-    } catch (err) {
-      setNote(
-        err instanceof Error ? err.message : "Could not publish listing."
-      );
+      if (res.ok && data.listings) {
+        setItems(data.listings);
+        setTitle("");
+        setTagline("");
+        setDescription("");
+        setPrice("");
+        setShowPublish(false);
+      }
     } finally {
       setBusy(false);
     }
   }
 
+  const totalBagCount = bag.reduce((s, b) => s + b.qty, 0);
+
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        eyebrow="MODULE 04 / COMMERCE & OPPORTUNITY"
-        title="ONA Marketplace"
-        subtitle="Discover products and services, explore new opportunities and publish your own offers."
-        action={
-          <Button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{showForm ? "Close form" : "Create listing"}</span>
-          </Button>
-        }
-      />
-
-      {showForm && (
-        <SurfaceCard className="p-5 sm:p-6 space-y-4 animate-enter">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-            Publish a listing
-          </h2>
-          <form
-            onSubmit={publish}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
-          >
-            <label className="block">
-              <span className="block text-xs font-medium text-zinc-600 dark:text-[#8A8F98] mb-1">
-                Listing title
-              </span>
-              <input
-                required
-                maxLength={120}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="What are you offering?"
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#1B1C24] focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="block text-xs font-medium text-zinc-600 dark:text-[#8A8F98] mb-1">
-                Category
-              </span>
-              <select
-                value={kind}
-                onChange={(e) =>
-                  setKind(e.target.value as MarketplaceCategory)
-                }
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-              >
-                {CATEGORIES.filter((c) => c !== "All").map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block sm:col-span-2">
-              <span className="block text-xs font-medium text-zinc-600 dark:text-[#8A8F98] mb-1">
-                Description
-              </span>
-              <textarea
-                rows={3}
-                maxLength={3000}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the product or service clearly…"
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#1B1C24] focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="block text-xs font-medium text-zinc-600 dark:text-[#8A8F98] mb-1">
-                Price
-              </span>
-              <input
-                required
-                type="number"
-                min="0"
-                step="0.01"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="0"
-                className="w-full px-3.5 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="block text-xs font-medium text-zinc-600 dark:text-[#8A8F98] mb-1">
-                Currency
-              </span>
-              <select
-                value={currency}
-                onChange={(e) =>
-                  setCurrency(e.target.value as MarketplaceCurrency)
-                }
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-              >
-                {CURRENCIES.map((cur) => (
-                  <option key={cur} value={cur}>
-                    {cur}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
-              <Button type="submit" loading={busy} disabled={!signedIn}>
-                {busy ? "Publishing…" : "Publish listing"}
-              </Button>
-              {!signedIn && (
-                <span className="text-xs text-zinc-500">
-                  Sign in from Account to publish.
-                </span>
-              )}
-            </div>
-          </form>
-        </SurfaceCard>
-      )}
-
-      {/* Search & Category Filter Pills */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-2.5" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products and services…"
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-full border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
-            />
-          </div>
-          <span className="text-xs font-mono text-zinc-400 dark:text-[#63666F] tabular-nums">
-            {filtered.length} listing{filtered.length === 1 ? "" : "s"}
-          </span>
+    <div className="space-y-7">
+      {/* Apple-Style Top Store Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-zinc-200/80 dark:border-white/[0.06]">
+        <div>
+          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
+            ONA Store
+          </h1>
+          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
+            The best way to discover products, tools, and services across ONA.
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#121318] hover:bg-zinc-50 dark:hover:bg-[#191B22] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] cursor-pointer"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Bag</span>
+            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.08]">
+              {totalBagCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPublish(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-[#090A0D] text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Publish Offer</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Horizontal Category Shelf + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {CATEGORIES.map((c) => {
             const active = category === c;
             return (
@@ -250,10 +222,10 @@ export default function MarketplacePage() {
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? "bg-[#111113] dark:bg-[#EDEDEF] text-white dark:text-[#090A0D]"
-                    : "bg-white dark:bg-[#111216] border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-[#8A8F98] hover:bg-zinc-50 dark:hover:bg-[#17181E]"
+                    : "bg-white dark:bg-[#111216] border border-zinc-200 dark:border-white/[0.07] text-zinc-600 dark:text-[#8A8F98] hover:text-zinc-900 dark:hover:text-[#EDEDEF]"
                 }`}
               >
                 {c}
@@ -261,52 +233,387 @@ export default function MarketplacePage() {
             );
           })}
         </div>
+
+        <div className="relative min-w-[220px]">
+          <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#52555E] absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search ONA Store…"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
+          />
+        </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <SurfaceCard className="p-10 text-center text-xs text-zinc-500 dark:text-[#8A8F98] space-y-2">
-          <Store className="w-5 h-5 mx-auto text-zinc-400" />
-          <p>{note || "No matching listings found."}</p>
-        </SurfaceCard>
+      {/* Apple-Style Hero Product Spotlight */}
+      {loading ? (
+        <div className="h-64 rounded-2xl border border-zinc-200/70 dark:border-white/[0.06] bg-white dark:bg-[#111216] animate-pulse" />
+      ) : !featured ? (
+        <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-white/[0.12] p-12 text-center text-xs text-zinc-500">
+          No products match your filter.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((x) => (
-            <SurfaceCard
-              key={x.id}
-              interactive
-              className="p-5 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] flex items-center justify-center text-zinc-600 dark:text-zinc-300">
-                    <Tag className="w-4 h-4" />
+        <>
+          <section className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] p-7 sm:p-10 text-center space-y-4">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-indigo-600 dark:text-indigo-400">
+              {featured.category}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF]">
+              {featured.title}
+            </h2>
+            <p className="text-sm sm:text-base text-zinc-500 dark:text-[#8A8F98] max-w-xl mx-auto">
+              {featured.tagline || featured.description}
+            </p>
+            <p className="text-sm font-mono font-medium text-zinc-800 dark:text-zinc-200 tabular-nums">
+              From {featured.currency} {Number(featured.price).toLocaleString()}
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setInspectItem(featured)}
+                className="px-4 py-2 rounded-full border border-zinc-300 dark:border-white/[0.15] hover:bg-zinc-50 dark:hover:bg-white/[0.06] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] cursor-pointer"
+              >
+                Learn more
+              </button>
+              <button
+                type="button"
+                onClick={() => addToBag(featured)}
+                className="px-5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+              >
+                Buy
+              </button>
+            </div>
+          </section>
+
+          {/* 2/3-Column Product Discovery Grid */}
+          {secondaryItems.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {secondaryItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:border-zinc-300 dark:hover:border-white/[0.15] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-6 flex flex-col justify-between space-y-5 transition-all"
+                >
+                  <div className="space-y-2.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-[#63666F]">
+                      {item.category}
+                    </span>
+                    <h3 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-[#8A8F98] leading-relaxed">
+                      {item.tagline || item.description}
+                    </p>
+                    {item.specs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {item.specs.slice(0, 3).map((sp) => (
+                          <span
+                            key={sp}
+                            className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.05] text-[10px] font-medium text-zinc-600 dark:text-zinc-300"
+                          >
+                            {sp}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <CategoryPill label={x.category} />
-                </div>
-                <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                  {x.title}
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-[#8A8F98] leading-relaxed min-h-[36px]">
-                  {x.description || "No description provided."}
+
+                  <div className="pt-4 border-t border-zinc-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
+                      {item.currency} {Number(item.price).toLocaleString()}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setInspectItem(item)}
+                        className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        Learn more
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addToBag(item)}
+                        className="px-3 py-1 rounded-full bg-[#111113] dark:bg-[#EDEDEF] hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-[#090A0D] text-[11px] font-semibold cursor-pointer"
+                      >
+                        Buy
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Product Detail Drawer */}
+      {inspectItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end"
+          onClick={() => setInspectItem(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#111216] h-full border-l border-zinc-200 dark:border-white/[0.08] p-6 flex flex-col justify-between animate-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-5 overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  {inspectItem.category}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInspectItem(null)}
+                  className="p-1 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF]">
+                  {inspectItem.title}
+                </h2>
+                <p className="text-sm text-zinc-500 dark:text-[#8A8F98] mt-1">
+                  {inspectItem.tagline}
                 </p>
               </div>
-              <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.05] flex items-center justify-between text-xs">
-                <strong className="text-sm font-semibold font-mono text-zinc-900 dark:text-[#EDEDEF] tabular-nums">
-                  {x.currency} {Number(x.price).toLocaleString()}
-                </strong>
-                <span className="text-[11px] font-mono text-zinc-400 dark:text-[#63666F]">
-                  {new Date(x.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-            </SurfaceCard>
-          ))}
+
+              <p className="text-sm text-zinc-700 dark:text-[#D4D4D8] leading-relaxed">
+                {inspectItem.description}
+              </p>
+
+              {inspectItem.specs.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    What&apos;s included
+                  </p>
+                  <ul className="space-y-2">
+                    {inspectItem.specs.map((sp) => (
+                      <li
+                        key={sp}
+                        className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300"
+                      >
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>{sp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+              <span className="text-lg font-semibold font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
+                {inspectItem.currency}{" "}
+                {Number(inspectItem.price).toLocaleString()}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = inspectItem;
+                  setInspectItem(null);
+                  addToBag(target);
+                }}
+                className="px-5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+              >
+                Add to Bag
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      <p className="text-[11px] text-zinc-500 dark:text-[#8A8F98] bg-white dark:bg-[#111216] border border-zinc-200/80 dark:border-white/[0.07] rounded-xl p-3.5">
-        This MVP displays listings only. Buyers and sellers arrange transactions
-        independently; checkout and payment collection are not enabled.
-      </p>
+      {/* Shopping Bag Drawer */}
+      {bagOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end"
+          onClick={() => setBagOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#111216] h-full border-l border-zinc-200 dark:border-white/[0.08] p-6 flex flex-col justify-between animate-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
+                <h2 className="text-base font-semibold text-zinc-900 dark:text-[#EDEDEF]">
+                  Your Bag ({totalBagCount})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setBagOpen(false)}
+                  className="p-1 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {orderSuccess && (
+                <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+                  {orderSuccess}
+                </div>
+              )}
+
+              {bag.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-8 text-center">
+                  Your bag is empty.
+                </p>
+              ) : (
+                <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+                  {bag.map(({ listing, qty }) => (
+                    <div
+                      key={listing.id}
+                      className="py-3.5 flex items-start justify-between gap-3"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-zinc-900 dark:text-[#EDEDEF]">
+                          {listing.title}
+                        </p>
+                        <p className="text-xs font-mono text-zinc-500 mt-0.5">
+                          Qty {qty} · {listing.currency}{" "}
+                          {(listing.price * qty).toLocaleString()}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeFromBag(listing.id)}
+                        className="text-zinc-400 hover:text-rose-500"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {bag.length > 0 && (
+              <button
+                type="button"
+                disabled={checkingOut}
+                onClick={checkoutBag}
+                className="w-full py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {checkingOut ? "Processing…" : "Confirm Order"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Publish Listing Modal */}
+      {showPublish && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowPublish(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111216] border border-zinc-200 dark:border-white/[0.08] shadow-2xl overflow-hidden animate-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-zinc-200 dark:border-white/[0.06] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
+                Publish to ONA Store
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPublish(false)}
+                className="text-zinc-400 hover:text-zinc-700 dark:hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={publish} className="p-5 space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Product or service title"
+                  className="px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+                />
+                <select
+                  value={kind}
+                  onChange={(e) =>
+                    setKind(e.target.value as MarketplaceCategory)
+                  }
+                  className="px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+                >
+                  {CATEGORIES.filter((c) => c !== "All").map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <input
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                placeholder="Short 1-line Apple-style tagline"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+              />
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Detailed description…"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="Price"
+                  className="px-3 py-2 text-sm font-mono rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+                />
+                <select
+                  value={currency}
+                  onChange={(e) =>
+                    setCurrency(e.target.value as MarketplaceCurrency)
+                  }
+                  className="px-3 py-2 text-sm font-mono rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
+                >
+                  {CURRENCIES.map((cur) => (
+                    <option key={cur} value={cur}>
+                      {cur}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {!signedIn && (
+                <p className="text-xs text-zinc-500">
+                  Sign in from{" "}
+                  <Link href="/account" className="underline">
+                    Account <ArrowUpRight className="w-3 h-3 inline" />
+                  </Link>{" "}
+                  to publish.
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPublish(false)}
+                  className="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] text-xs font-medium text-zinc-600 dark:text-[#8A8F98]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !signedIn}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] text-white dark:text-[#090A0D] text-xs font-semibold disabled:opacity-40"
+                >
+                  {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Publish</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
