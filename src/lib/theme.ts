@@ -1,6 +1,7 @@
 "use client";
 
 export type ThemeMode = "dark" | "light";
+export type ThemePreference = "light" | "system" | "dark";
 
 const STORAGE_KEY = "ona_theme";
 
@@ -11,36 +12,54 @@ export function getSystemTheme(): ThemeMode {
     : "light";
 }
 
-export function resolveTheme(): ThemeMode {
-  if (typeof window === "undefined") return "dark";
+export function getThemePreference(): ThemePreference {
+  if (typeof window === "undefined") return "system";
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "light" || saved === "dark") {
-      applyThemeClass(saved);
-      return saved;
-    }
+    if (saved === "light" || saved === "dark") return saved;
   } catch {
-    // ignore storage errors
+    // ignore
   }
-  const sys = getSystemTheme();
-  applyThemeClass(sys);
-  return sys;
+  return "system";
 }
 
-export function applyThemeClass(mode: ThemeMode): void {
+export function applyThemeClass(mode: ThemeMode, animate = false): void {
   if (typeof document === "undefined") return;
-  document.documentElement.classList.toggle("dark", mode === "dark");
+  const root = document.documentElement;
+  if (animate) {
+    root.classList.add("theme-transition");
+    window.setTimeout(() => root.classList.remove("theme-transition"), 200);
+  }
+  root.classList.toggle("dark", mode === "dark");
+  root.style.colorScheme = mode;
+}
+
+export function resolveTheme(): ThemeMode {
+  if (typeof window === "undefined") return "dark";
+  const pref = getThemePreference();
+  const mode = pref === "system" ? getSystemTheme() : pref;
+  applyThemeClass(mode, false);
+  return mode;
+}
+
+export function setThemePreference(pref: ThemePreference): ThemeMode {
+  try {
+    if (pref === "system") {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, pref);
+    }
+  } catch {
+    // ignore
+  }
+  const mode = pref === "system" ? getSystemTheme() : pref;
+  applyThemeClass(mode, true);
+  return mode;
 }
 
 export function toggleThemePreference(current: ThemeMode): ThemeMode {
   const next: ThemeMode = current === "dark" ? "light" : "dark";
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    // ignore storage errors
-  }
-  applyThemeClass(next);
-  return next;
+  return setThemePreference(next);
 }
 
 export function subscribeSystemTheme(
@@ -49,14 +68,9 @@ export function subscribeSystemTheme(
   if (typeof window === "undefined") return () => {};
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
   const handler = (e: MediaQueryListEvent) => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "light" || saved === "dark") return;
-    } catch {
-      // ignore
-    }
+    if (getThemePreference() !== "system") return;
     const next: ThemeMode = e.matches ? "dark" : "light";
-    applyThemeClass(next);
+    applyThemeClass(next, true);
     onChange(next);
   };
   mq.addEventListener("change", handler);

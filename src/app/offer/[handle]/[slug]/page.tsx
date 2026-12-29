@@ -13,12 +13,7 @@ import {
 } from "lucide-react";
 import { EnemOffering, EnemPoWCard } from "@/lib/types";
 import { computeProtectionFee, formatMoneyMinor } from "@/lib/ledger";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function PublicOfferPage() {
   const params = useParams<{ handle: string; slug: string }>();
@@ -32,12 +27,8 @@ export default function PublicOfferPage() {
   const [clientEmail, setClientEmail] = useState("");
   const [clientCompany, setClientCompany] = useState("");
   const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    setTheme(resolveTheme());
-    const unsub = subscribeSystemTheme(setTheme);
-
     fetch(
       `/api/offerings?handle=${encodeURIComponent(
         params.handle
@@ -55,13 +46,7 @@ export default function PublicOfferPage() {
       })
       .catch(() => setError("Failed to load offering."))
       .finally(() => setLoading(false));
-
-    return unsub;
   }, [params.handle, params.slug]);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   async function startCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -133,14 +118,7 @@ export default function PublicOfferPage() {
               @{offering.creatorHandle} · {verifiedCount} Verified PoW
             </span>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06] cursor-pointer"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <ThemeToggle />
         </div>
       </header>
 

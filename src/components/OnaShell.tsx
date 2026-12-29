@@ -21,12 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { AgentBriefPanel } from "./ui/AgentBriefPanel";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "./ui/ThemeToggle";
 
 const WORKSPACE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
@@ -69,7 +64,6 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
   const [cmdQuery, setCmdQuery] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
   const [mounted, setMounted] = useState(false);
 
   const isWorkspaceRoute = WORKSPACE_ROUTES.has(pathname);
@@ -79,13 +73,7 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    setTheme(resolveTheme());
-    return subscribeSystemTheme(setTheme);
   }, []);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   useEffect(() => {
     if (!isWorkspaceRoute) return;
@@ -312,29 +300,7 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
               </kbd>
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={
-                theme === "dark"
-                  ? "Switch to Light Theme"
-                  : "Switch to Dark Theme"
-              }
-              aria-label="Toggle theme"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] hover:bg-zinc-50 dark:hover:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
-            >
-              {theme === "dark" ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden lg:inline">Light</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                  <span className="hidden lg:inline">Dark</span>
-                </>
-              )}
-            </button>
+            <ThemeToggle />
 
             <button
               type="button"

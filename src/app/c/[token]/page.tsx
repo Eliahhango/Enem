@@ -16,12 +16,7 @@ import {
 import { EnemContract, EnemPoWCard, PoWVisibility } from "@/lib/types";
 import { computeProtectionFee, formatMoneyMinor } from "@/lib/ledger";
 import { Select } from "@/components/ui/Select";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function ClientContractWorkspacePage() {
   const params = useParams<{ token: string }>();
@@ -32,7 +27,6 @@ export default function ClientContractWorkspacePage() {
   const [error, setError] = useState("");
   const [visibility, setVisibility] = useState<PoWVisibility>("public_full");
   const [endorsement, setEndorsement] = useState("");
-  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   const loadContract = useCallback(async () => {
     setLoading(true);
@@ -54,15 +48,8 @@ export default function ClientContractWorkspacePage() {
   }, [params.token]);
 
   useEffect(() => {
-    setTheme(resolveTheme());
-    const unsub = subscribeSystemTheme(setTheme);
     loadContract();
-    return unsub;
   }, [loadContract]);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   async function runAction(
     action: "fund" | "requestRevision" | "approve" | "dispute"
@@ -136,14 +123,7 @@ export default function ClientContractWorkspacePage() {
               {contract.contractCode}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06] cursor-pointer"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <ThemeToggle />
         </div>
       </header>
 

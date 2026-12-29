@@ -16,7 +16,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ||
-      (process.env.VERCEL_URL
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : process.env.VERCEL_URL
         ? `https://${process.env.VERCEL_URL}`
         : "http://localhost:3000")
   ),
@@ -31,10 +33,10 @@ export const metadata: Metadata = {
     siteName: "ENEM",
     images: [
       {
-        url: "/images/hero-landscape.jpg",
+        url: "/images/enem-og-preview.jpg",
         width: 1344,
         height: 756,
-        alt: "ENEM Proof-of-Work & Milestone Protection Platform",
+        alt: "ENEM — Proof-of-Work & Milestone Protection",
       },
     ],
   },
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
     title: "ENEM — Proof-of-Work & Milestone Protection",
     description:
       "1-link service offers, held-funds milestone protection, Ed25519 cryptographic Proof-of-Work, and repeat retainers.",
-    images: ["/images/hero-landscape.jpg"],
+    images: ["/images/enem-og-preview.jpg"],
   },
 };
 

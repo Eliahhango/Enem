@@ -13,12 +13,7 @@ import {
   Sun,
 } from "lucide-react";
 import { Select } from "@/components/ui/Select";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const ROLES = ["Creator", "Producer", "Researcher", "Team Lead"];
 
@@ -35,16 +30,6 @@ export default function SignupPage() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
-
-  useEffect(() => {
-    setTheme(resolveTheme());
-    return subscribeSystemTheme(setTheme);
-  }, []);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -146,18 +131,7 @@ export default function SignupPage() {
             <span>Back to ENEM</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="p-2 rounded-lg text-zinc-500 dark:text-white/60 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            {theme === "dark" ? (
-              <Sun className="w-4 h-4" />
-            ) : (
-              <Moon className="w-4 h-4" />
-            )}
-          </button>
+          <ThemeToggle />
         </div>
 
         <main className="w-full max-w-sm mx-auto my-10 space-y-5">

@@ -1,12 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -157,12 +152,7 @@ export default function LandingPage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [activeKey, setActiveKey] = useState<ModuleKey>("offers");
   const [signedInUser, setSignedInUser] = useState<string | null>(null);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
-
   useEffect(() => {
-    setTheme(resolveTheme());
-    const unsub = subscribeSystemTheme(setTheme);
-
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -176,14 +166,9 @@ export default function LandingPage() {
       .catch(() => {});
 
     return () => {
-      unsub();
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   function selectModule(key: ModuleKey) {
     setActiveKey(key);
@@ -240,18 +225,7 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
+            <ThemeToggle />
 
             {signedInUser ? (
               <Link

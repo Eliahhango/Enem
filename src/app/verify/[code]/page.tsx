@@ -6,16 +6,9 @@ import { useParams } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
-  Moon,
   ShieldCheck,
-  Sun,
 } from "lucide-react";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface VerifiedPayload {
   powCode: string;
@@ -43,7 +36,6 @@ export default function VerifyPoWPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showProof, setShowProof] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   const verify = useCallback(async () => {
     setLoading(true);
@@ -66,15 +58,8 @@ export default function VerifyPoWPage() {
   }, [params.code]);
 
   useEffect(() => {
-    setTheme(resolveTheme());
-    const unsub = subscribeSystemTheme(setTheme);
     verify();
-    return unsub;
   }, [verify]);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#111215] text-zinc-900 dark:text-[#EDEDEF]">
@@ -83,14 +68,7 @@ export default function VerifyPoWPage() {
           <Link href="/" className="font-semibold text-sm">
             ENEM · Verification Ledger
           </Link>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06] cursor-pointer"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <ThemeToggle />
         </div>
       </header>
 

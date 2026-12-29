@@ -6,16 +6,9 @@ import {
   ArrowLeft,
   CheckCircle2,
   Loader2,
-  Moon,
   RefreshCw,
-  Sun,
 } from "lucide-react";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface HealthService {
   id: string;
@@ -42,16 +35,6 @@ export default function StatusPage() {
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [theme, setTheme] = useState<ThemeMode>("dark");
-
-  useEffect(() => {
-    setTheme(resolveTheme());
-    return subscribeSystemTheme(setTheme);
-  }, []);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   const fetchHealth = useCallback(async () => {
     setLoading(true);
@@ -96,18 +79,7 @@ export default function StatusPage() {
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="p-2 rounded-lg text-zinc-500 dark:text-white/60 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
+            <ThemeToggle />
           </div>
         </header>
 

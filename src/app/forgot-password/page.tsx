@@ -2,29 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Loader2, Moon, Sun } from "lucide-react";
-import {
-  resolveTheme,
-  subscribeSystemTheme,
-  ThemeMode,
-  toggleThemePreference,
-} from "@/lib/theme";
+import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
-
-  useEffect(() => {
-    setTheme(resolveTheme());
-    return subscribeSystemTheme(setTheme);
-  }, []);
-
-  function toggleTheme() {
-    setTheme(toggleThemePreference(theme));
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,14 +48,7 @@ export default function ForgotPasswordPage() {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Sign In</span>
         </Link>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-900/5 dark:hover:bg-white/10 cursor-pointer"
-        >
-          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        <ThemeToggle />
       </div>
 
       <main className="w-full max-w-sm mx-auto my-12 space-y-6">
