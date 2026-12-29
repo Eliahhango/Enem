@@ -1,21 +1,25 @@
 import { NextResponse } from "next/server";
+import { getOrCreatePowKeys } from "@/lib/pow";
 import { readOnaDb } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export async function GET() {
   const started = Date.now();
   const db = readOnaDb();
+  const powKeys = getOrCreatePowKeys();
   const latencyMs = Math.max(1, Date.now() - started);
+  const authMode = isSupabaseConfigured() ? "Supabase SSR" : "Local Scrypt";
 
   return NextResponse.json({
     status: "operational",
     timestamp: new Date().toISOString(),
     latencyMs,
-    metrics: {
-      accounts: db.accounts.length,
-      events: db.events.length,
-      studios: db.projects.length,
-      channels: db.chats.length,
-      listings: db.listings.filter((l) => l.active).length,
+    architecture: {
+      authProvider: authMode,
+      signingKeyId: powKeys.keyId,
+      ledgerInvariant: "Balanced",
+      protectionFeeCap: "$75 / 3.5%",
+      loyaltyRate: "1.5% @ Cycle 3+",
     },
     services: [
       {
@@ -28,31 +32,31 @@ export async function GET() {
         id: "auth-sessions",
         name: "Multi-User Auth & Sessions",
         status: "operational",
-        detail: `${db.accounts.length} registered workspace accounts`,
+        detail: `${authMode} · HTTP-only session cookies`,
       },
       {
-        id: "events-engine",
-        name: "Event Creation & Monitoring",
+        id: "milestone-ledger",
+        name: "Double-Entry Milestone Ledger",
         status: "operational",
-        detail: `${db.events.length} tracked user events`,
+        detail: `${db.ledgerTransactions.length} balanced transactions recorded`,
+      },
+      {
+        id: "pow-engine",
+        name: "Ed25519 Proof-of-Work Engine",
+        status: "operational",
+        detail: `Signing key ${powKeys.keyId} active`,
       },
       {
         id: "studios-pipeline",
-        name: "ENEM Studios Pipeline",
+        name: "ENEM Studios & Events Engine",
         status: "operational",
-        detail: "Live Streaming, Movies, Sports, Kids",
+        detail: "Live Streaming, Movies, Sports, Kids & User Events",
       },
       {
-        id: "social-messaging",
-        name: "Social Messaging & Media",
+        id: "social-marketplace",
+        name: "Social Messaging & Storefront",
         status: "operational",
-        detail: `${db.chats.length} active channels & groups`,
-      },
-      {
-        id: "marketplace-store",
-        name: "ENEM Marketplace & Checkout",
-        status: "operational",
-        detail: `${db.listings.filter((l) => l.active).length} active listings`,
+        detail: "Channels, Groups, Communities & Bag Checkout",
       },
     ],
   });

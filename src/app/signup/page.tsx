@@ -3,7 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight, Loader2, Moon, Sun } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Moon,
+  Sun,
+} from "lucide-react";
 import { Select } from "@/components/ui/Select";
 
 const ROLES = ["Creator", "Producer", "Researcher", "Team Lead"];
@@ -15,9 +23,12 @@ export default function SignupPage() {
   const [role, setRole] = useState("Creator");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
@@ -37,6 +48,7 @@ export default function SignupPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setNotice("");
     if (!displayName.trim()) {
       setError("Please enter your name or workspace display name.");
       return;
@@ -45,8 +57,8 @@ export default function SignupPage() {
       setError("Please enter a valid email address.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
     if (password !== confirm) {
@@ -55,7 +67,6 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    setNotice("");
     try {
       const res = await fetch("/api/account", {
         method: "POST",
@@ -99,6 +110,28 @@ export default function SignupPage() {
     }
   }
 
+  async function handleGoogleOAuth() {
+    setError("");
+    setOauthBusy(true);
+    try {
+      const res = await fetch("/api/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "oauth", provider: "google" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        setError(data.error || "Google sign-up is not configured.");
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      setError("Unable to reach Google sign-up.");
+    } finally {
+      setOauthBusy(false);
+    }
+  }
+
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#121212] text-zinc-900 dark:text-white/90 transition-colors">
       {/* Left Column: Clean Editorial Form */}
@@ -126,8 +159,8 @@ export default function SignupPage() {
           </button>
         </div>
 
-        <main className="w-full max-w-sm mx-auto my-10 space-y-6">
-          <div className="space-y-2.5">
+        <main className="w-full max-w-sm mx-auto my-10 space-y-5">
+          <div className="space-y-2">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-white text-white dark:text-[#121212] flex items-center justify-center text-xs font-bold">
                 E
@@ -136,11 +169,11 @@ export default function SignupPage() {
                 ENEM
               </span>
             </div>
-            <h1 className="text-3xl font-normal tracking-[-0.02em] text-zinc-900 dark:text-white/95 pt-2">
+            <h1 className="text-3xl font-normal tracking-[-0.02em] text-zinc-900 dark:text-white/95 pt-1">
               Create your ENEM account
             </h1>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-white/55 leading-relaxed">
-              Each account gets isolated event monitoring, studio projects, and workspace controls.
+              Publish 1-link offers, protect milestone funds, and build verified Proof-of-Work.
             </p>
           </div>
 
@@ -159,6 +192,21 @@ export default function SignupPage() {
             </div>
           )}
 
+          <button
+            type="button"
+            disabled={oauthBusy}
+            onClick={handleGoogleOAuth}
+            className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] hover:bg-zinc-100 dark:hover:bg-[#222226] py-2.5 text-xs font-medium text-zinc-900 dark:text-white transition-colors cursor-pointer"
+          >
+            <span>{oauthBusy ? "Connecting to Google…" : "Continue with Google"}</span>
+          </button>
+
+          <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-400 dark:text-white/35">
+            <span className="h-px flex-1 bg-zinc-200 dark:bg-white/[0.08]" />
+            <span>OR</span>
+            <span className="h-px flex-1 bg-zinc-200 dark:bg-white/[0.08]" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -172,6 +220,7 @@ export default function SignupPage() {
                   id="signup-name"
                   name="displayName"
                   type="text"
+                  required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Amina K."
@@ -206,6 +255,7 @@ export default function SignupPage() {
                 id="signup-email"
                 name="email"
                 type="email"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
@@ -222,16 +272,32 @@ export default function SignupPage() {
                 >
                   Password
                 </label>
-                <input
-                  id="signup-password"
-                  name="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min 6 chars"
-                  autoComplete="new-password"
-                  className="w-full px-3 py-2 text-sm border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white"
-                />
+                <div className="relative">
+                  <input
+                    id="signup-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 8 characters"
+                    autoComplete="new-password"
+                    className="w-full pl-3 pr-9 py-2 text-sm border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -241,16 +307,32 @@ export default function SignupPage() {
                 >
                   Confirm password
                 </label>
-                <input
-                  id="signup-confirm"
-                  name="confirmPassword"
-                  type="password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="Repeat password"
-                  autoComplete="new-password"
-                  className="w-full px-3 py-2 text-sm border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white"
-                />
+                <div className="relative">
+                  <input
+                    id="signup-confirm"
+                    name="confirmPassword"
+                    type={showConfirm ? "text" : "password"}
+                    required
+                    minLength={8}
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    placeholder="Repeat password"
+                    autoComplete="new-password"
+                    className="w-full pl-3 pr-9 py-2 text-sm border border-zinc-200 dark:border-[#313131] bg-[#FAFAFA] dark:bg-[#191919] text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm((v) => !v)}
+                    aria-label={showConfirm ? "Hide password" : "Show password"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-white cursor-pointer"
+                  >
+                    {showConfirm ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -268,6 +350,18 @@ export default function SignupPage() {
                 )}
               </span>
             </button>
+
+            <p className="text-[11px] text-zinc-500 dark:text-white/45 leading-relaxed">
+              By creating an account, you agree to our{" "}
+              <Link href="/terms" className="underline">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
 
           <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-between text-xs">
@@ -283,15 +377,23 @@ export default function SignupPage() {
           </div>
         </main>
 
-        <footer className="flex items-center justify-between text-[11px] text-zinc-400 dark:text-white/40">
+        <footer className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-400 dark:text-white/40">
           <span>ENEM Platform</span>
-          <Link href="/status" className="hover:underline">
-            System Status
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/terms" className="hover:underline">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:underline">
+              Privacy
+            </Link>
+            <Link href="/status" className="hover:underline">
+              System Status
+            </Link>
+          </div>
         </footer>
       </div>
 
-      {/* Right Column: Editorial Nano Banana Art Panel */}
+      {/* Right Column: Editorial Artwork Panel */}
       <aside className="hidden lg:flex lg:col-span-6 relative overflow-hidden border-l border-zinc-200 dark:border-[#313131] bg-[#F4F4F5] dark:bg-[#191919]">
         <img
           src="/images/hero-landscape-light.jpg"
@@ -312,7 +414,7 @@ export default function SignupPage() {
             Independent Workspace
           </p>
           <p className="text-xl font-normal leading-snug text-zinc-900 dark:text-white/95">
-            Create, manage, and monitor your own events with dedicated session isolation from day one.
+            Create 1-link offers, protect milestone payments, and build cryptographic Proof-of-Work from day one.
           </p>
         </div>
       </aside>

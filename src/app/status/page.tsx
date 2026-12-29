@@ -22,12 +22,12 @@ interface HealthPayload {
   status: string;
   timestamp: string;
   latencyMs: number;
-  metrics: {
-    accounts: number;
-    events: number;
-    studios: number;
-    channels: number;
-    listings: number;
+  architecture: {
+    authProvider: string;
+    signingKeyId: string;
+    ledgerInvariant: string;
+    protectionFeeCap: string;
+    loyaltyRate: string;
   };
   services: HealthService[];
 }
@@ -76,7 +76,6 @@ export default function StatusPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-[#121212] text-zinc-900 dark:text-white/90 px-6 py-8 transition-colors">
       <div className="max-w-4xl mx-auto space-y-8">
-        {/* Header */}
         <header className="flex items-center justify-between gap-4">
           <Link
             href="/"
@@ -111,7 +110,6 @@ export default function StatusPage() {
           </div>
         </header>
 
-        {/* Title & Overall Banner */}
         <div className="space-y-4">
           <div className="space-y-1">
             <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500 dark:text-white/50">
@@ -151,15 +149,15 @@ export default function StatusPage() {
           ) : null}
         </div>
 
-        {/* Live Platform Counters */}
+        {/* Operational Architecture Indicators */}
         {health && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[
-              { label: "Accounts", value: health.metrics.accounts },
-              { label: "Events", value: health.metrics.events },
-              { label: "Studios", value: health.metrics.studios },
-              { label: "Channels", value: health.metrics.channels },
-              { label: "Listings", value: health.metrics.listings },
+              { label: "Auth Mode", value: health.architecture.authProvider },
+              { label: "PoW Key", value: health.architecture.signingKeyId },
+              { label: "Ledger", value: health.architecture.ledgerInvariant },
+              { label: "Fee Cap", value: health.architecture.protectionFeeCap },
+              { label: "Loyalty", value: health.architecture.loyaltyRate },
             ].map((m) => (
               <div
                 key={m.label}
@@ -168,7 +166,7 @@ export default function StatusPage() {
                 <p className="text-[11px] text-zinc-500 dark:text-white/50">
                   {m.label}
                 </p>
-                <p className="text-xl font-mono font-medium text-zinc-900 dark:text-white mt-1">
+                <p className="text-xs sm:text-sm font-mono font-medium text-zinc-900 dark:text-white mt-1 truncate">
                   {m.value}
                 </p>
               </div>
@@ -204,9 +202,10 @@ export default function StatusPage() {
         )}
 
         <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-white/50 pt-2">
-          <Link href="/dashboard" className="hover:underline">
-            Open Dashboard →
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/terms" className="hover:underline">Terms</Link>
+            <Link href="/privacy" className="hover:underline">Privacy</Link>
+          </div>
           <Link href="/login" className="hover:underline">
             Account Sign In
           </Link>

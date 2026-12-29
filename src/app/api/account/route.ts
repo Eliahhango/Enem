@@ -91,6 +91,38 @@ export async function POST(req: NextRequest) {
         return res;
       }
 
+      if (mode === "forgotPassword") {
+        if (!normalizedEmail || !normalizedEmail.includes("@")) {
+          return NextResponse.json(
+            { error: "Please enter a valid email address." },
+            { status: 400 }
+          );
+        }
+        await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: `${req.nextUrl.origin}/login`,
+        });
+        return NextResponse.json({
+          message:
+            "If an account exists for that email, a password reset link has been sent.",
+        });
+      }
+
+      if (mode === "oauth") {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: `${req.nextUrl.origin}/api/auth/callback`,
+          },
+        });
+        if (error || !data.url) {
+          return NextResponse.json(
+            { error: error?.message || "Unable to start Google sign-in." },
+            { status: 400 }
+          );
+        }
+        return NextResponse.json({ url: data.url });
+      }
+
       if (mode === "signup") {
         if (!normalizedEmail || !normalizedEmail.includes("@")) {
           return NextResponse.json(
@@ -98,9 +130,9 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        if (!password || typeof password !== "string" || password.length < 6) {
+        if (!password || typeof password !== "string" || password.length < 8) {
           return NextResponse.json(
-            { error: "Password must be at least 6 characters." },
+            { error: "Password must be at least 8 characters." },
             { status: 400 }
           );
         }
@@ -214,6 +246,29 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
+    if (mode === "forgotPassword") {
+      if (!normalizedEmail || !normalizedEmail.includes("@")) {
+        return NextResponse.json(
+          { error: "Please enter a valid email address." },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json({
+        message:
+          "If an account exists for that email, a password reset link has been sent.",
+      });
+    }
+
+    if (mode === "oauth") {
+      return NextResponse.json(
+        {
+          error:
+            "Google OAuth requires Supabase environment variables in this environment.",
+        },
+        { status: 400 }
+      );
+    }
+
     if (mode === "signup") {
       if (!normalizedEmail || !normalizedEmail.includes("@")) {
         return NextResponse.json(
@@ -221,9 +276,9 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      if (!password || typeof password !== "string" || password.length < 6) {
+      if (!password || typeof password !== "string" || password.length < 8) {
         return NextResponse.json(
-          { error: "Password must be at least 6 characters." },
+          { error: "Password must be at least 8 characters." },
           { status: 400 }
         );
       }

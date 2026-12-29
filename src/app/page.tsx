@@ -3,23 +3,23 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
+  BadgeCheck,
   Clapperboard,
+  FileCheck2,
+  Lock,
   Menu,
   Moon,
+  Repeat,
   ShieldCheck,
-  Store,
   Sun,
-  Users,
   X,
 } from "lucide-react";
 
-type ModuleKey = "events" | "studios" | "social" | "marketplace" | "intelligence";
+type ModuleKey = "offers" | "milestones" | "pow" | "retainers" | "studios";
 
-interface OnaModule {
+interface EnemModule {
   key: ModuleKey;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -27,85 +27,129 @@ interface OnaModule {
   summary: string;
   capabilities: string[];
   route: string;
+  previewBadge: string;
+  previewRoute: string;
+  previewMetrics: { label: string; value: string }[];
+  previewFooter: string;
 }
 
-const MODULES: OnaModule[] = [
+const MODULES: EnemModule[] = [
   {
-    key: "events",
-    label: "Events",
-    icon: Activity,
-    title: "Independent Event Creation & Live Monitoring",
+    key: "offers",
+    label: "1-Link Offers",
+    icon: FileCheck2,
+    title: "Shareable 1-Link Service Offers",
     summary:
-      "Every account manages its own schedule of broadcasts, launches, and workshops with isolated lifecycle controls.",
+      "Publish fixed-scope packages with clear turnaround, revision limits, and zero-login client checkout.",
     capabilities: [
-      "Per-user isolated event creation & deletion",
-      "Real-time status switching (Scheduled, Live, Paused, Completed)",
-      "Stream route, schedule, and attendee tracking",
+      "Clean /offer/@handle/slug checkout link",
+      "Transparent protection fee split (client, creator, or 50/50)",
+      "Scope checklist and verified PoW social proof inline",
     ],
-    route: "/dashboard",
+    route: "/offers",
+    previewBadge: "Zero-Login Checkout",
+    previewRoute: "/offer/@handle/mvp-build",
+    previewMetrics: [
+      { label: "Fee Cap", value: "$75 Max" },
+      { label: "Client Login", value: "None" },
+      { label: "Time to Fund", value: "< 90s" },
+    ],
+    previewFooter: "1-Link Storefront · Scope Snapshot · Instant Contract",
+  },
+  {
+    key: "milestones",
+    label: "Milestones",
+    icon: Lock,
+    title: "Held-Funds Milestone Protection",
+    summary:
+      "Every funded milestone is recorded in a strictly balanced double-entry ledger until delivery approval.",
+    capabilities: [
+      "SUM(debits) === SUM(credits) enforced on every transaction",
+      "SHA-256 hashed delivery bundles with revision tracking",
+      "7-day auto-release countdown & structured dispute freeze",
+    ],
+    route: "/offers",
+    previewBadge: "Double-Entry Ledger",
+    previewRoute: "/c/tok_milestone",
+    previewMetrics: [
+      { label: "Ledger", value: "Balanced" },
+      { label: "Auto-Release", value: "7 Days" },
+      { label: "Integrity", value: "Idempotent" },
+    ],
+    previewFooter: "Held Liability · SHA-256 Delivery · Approved Release",
+  },
+  {
+    key: "pow",
+    label: "Proof of Work",
+    icon: BadgeCheck,
+    title: "Cryptographic Ed25519 PoW Cards",
+    summary:
+      "Approved milestones automatically mint tamper-proof Proof-of-Work certificates verifiable by any client.",
+    capabilities: [
+      "Ed25519 signed canonical JSON payload (POW-YYYY-XXXXXX)",
+      "3-tier privacy: Public Full, NDA Redacted, or Private Token",
+      "Embeddable Markdown verification badge for GitHub & LinkedIn",
+    ],
+    route: "/portfolio",
+    previewBadge: "Ed25519 Verified",
+    previewRoute: "/verify/POW-2026",
+    previewMetrics: [
+      { label: "Signature", value: "Ed25519" },
+      { label: "Privacy", value: "3 Tiers" },
+      { label: "Verify", value: "Public API" },
+    ],
+    previewFooter: "SHA-256 Digest · Ed25519 Key · NDA-Safe Verification",
+  },
+  {
+    key: "retainers",
+    label: "Retainers",
+    icon: Repeat,
+    title: "1-Click Repeat Client Retainers",
+    summary:
+      "Convert completed milestones into monthly or biweekly retainers with automatic loyalty fee drops.",
+    capabilities: [
+      "Monthly and biweekly recurring billing cycles",
+      "Protection fee drops from 3.5% to 1.5% on cycle #3+",
+      "Automated balanced ledger postings per billing cycle",
+    ],
+    route: "/retainers",
+    previewBadge: "Loyalty Fee Drop",
+    previewRoute: "/retainers",
+    previewMetrics: [
+      { label: "Starter Fee", value: "3.5%" },
+      { label: "Cycle 3+ Fee", value: "1.5%" },
+      { label: "Cadence", value: "Biweekly/Mo" },
+    ],
+    previewFooter: "Recurring Retainers · Loyalty Rate · Zero Leakage",
   },
   {
     key: "studios",
-    label: "Studios",
+    label: "Studios & Events",
     icon: Clapperboard,
-    title: "Four-Format Production Pipeline",
+    title: "Independent Events, Studios, Social & Store",
     summary:
-      "Organize, filter, and advance productions across Live Streaming, Movies, Sports, and Kids.",
+      "Run per-user events, 4-category media studios, Telegram-style channels, and digital storefronts together.",
     capabilities: [
-      "Dedicated category filtering across 4 media formats",
-      "Inline stage updates from Planning to Completed",
-      "Schedule and master runtime metadata per project",
+      "Per-user isolated events monitor (Scheduled, Live, Paused, Completed)",
+      "4 studio categories: Live Streaming, Movies, Sports, Kids",
+      "Channels, Groups, Communities & Apple-style Marketplace",
     ],
-    route: "/studios",
-  },
-  {
-    key: "social",
-    label: "Social",
-    icon: Users,
-    title: "Channels, Groups, Communities & Direct Chat",
-    summary:
-      "Two-pane messaging workspace with search, unread counters, pinned announcements, reactions, and file sharing.",
-    capabilities: [
-      "Direct chats, Groups, Channels, and Communities",
-      "Real media & document uploads in conversation",
-      "Pin important updates and react inline",
+    route: "/dashboard",
+    previewBadge: "Multi-User Workspace",
+    previewRoute: "/dashboard",
+    previewMetrics: [
+      { label: "Isolation", value: "Per-User" },
+      { label: "Studios", value: "4 Formats" },
+      { label: "Auth", value: "Supabase SSR" },
     ],
-    route: "/social",
-  },
-  {
-    key: "marketplace",
-    label: "Marketplace",
-    icon: Store,
-    title: "Curated Storefront & Bag Checkout",
-    summary:
-      "Discover digital products, services, and playbooks with spec drawers, multi-currency pricing, and Bag checkout.",
-    capabilities: [
-      "Category shelf and spotlight product discovery",
-      "Slide-over Product Detail and Shopping Bag drawers",
-      "Self-serve offer publishing for creators",
-    ],
-    route: "/marketplace",
-  },
-  {
-    key: "intelligence",
-    label: "Intelligence",
-    icon: BookOpen,
-    title: "Research Notes & Workspace Audits",
-    summary:
-      "Capture personal research notes and run live multi-step diagnostics across your connected modules.",
-    capabilities: [
-      "Account-scoped research notes store",
-      "Live 4-step workspace audit agent",
-      "Keyboard command jump (⌘K) across routes",
-    ],
-    route: "/intelligence",
+    previewFooter: "Events Monitor · Studios · Social · Marketplace",
   },
 ];
 
 export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [activeKey, setActiveKey] = useState<ModuleKey>("events");
+  const [activeKey, setActiveKey] = useState<ModuleKey>("offers");
   const [signedInUser, setSignedInUser] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
@@ -118,7 +162,7 @@ export default function LandingPage() {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    fetch("/api/account")
+    fetch("/api/account", { cache: "no-store", credentials: "include" })
       .then((r) => r.json())
       .then((d) => {
         if (d.user?.signedIn) {
@@ -135,6 +179,12 @@ export default function LandingPage() {
     setTheme(next);
     localStorage.setItem("ona_theme", next);
     document.documentElement.classList.toggle("dark", next === "dark");
+  }
+
+  function selectModule(key: ModuleKey) {
+    setActiveKey(key);
+    const el = document.getElementById("modules");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   }
 
   const activeModule =
@@ -167,7 +217,7 @@ export default function LandingPage() {
                 href="#modules"
                 className="hover:text-zinc-900 dark:hover:text-white transition-colors"
               >
-                Workspace
+                Capabilities
               </a>
               <a
                 href="#workflow"
@@ -243,7 +293,7 @@ export default function LandingPage() {
               onClick={() => setMobileMenu(false)}
               className="block py-2 text-sm font-medium text-zinc-700 dark:text-zinc-200"
             >
-              Workspace
+              Capabilities
             </a>
             <a
               href="#workflow"
@@ -272,7 +322,7 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* Hero Section: Framed Atmospheric Canvas + Quick Module Strip */}
+      {/* Hero Section: Framed Atmospheric Canvas + Interactive Module Bar */}
       <section className="px-4 sm:px-8 pt-6 pb-16">
         <div className="max-w-6xl mx-auto relative rounded-3xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] min-h-[560px] sm:min-h-[620px] flex flex-col justify-between p-7 sm:p-12 lg:p-16">
           <img
@@ -290,21 +340,19 @@ export default function LandingPage() {
             className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/20 dark:from-[#111215]/90 dark:via-[#111215]/70 dark:to-[#111215]/25"
           />
 
-          {/* Top Tag */}
           <div className="relative flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-300/80 dark:border-white/15 bg-white/80 dark:bg-[#18191E]/80 backdrop-blur-sm text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
-              ENEM Multi-User Platform
+              ENEM · Proof-of-Work &amp; Milestone Protection
             </span>
           </div>
 
-          {/* Left-Aligned Editorial Headline (Distinct from centered Micro1 hero) */}
           <div className="relative max-w-2xl space-y-6 my-auto py-10">
             <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.03em] leading-[1.08] text-zinc-900 dark:text-white">
-              One unified workspace for events, studios, social, and commerce.
+              1-link offers, protected milestones, and verified Proof-of-Work.
             </h1>
 
             <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-xl">
-              Create an independent account to monitor live events, run four-format studio pipelines, message communities, and publish products.
+              Share zero-login client checkout links, hold funds in a balanced double-entry ledger, mint Ed25519 Proof-of-Work certificates, and manage studios and events in one workspace.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -336,20 +384,25 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Bottom Module Quick-Jump Bar */}
+          {/* Bottom Module Quick-Select Bar */}
           <div className="relative grid grid-cols-2 sm:grid-cols-5 gap-2 pt-4 border-t border-zinc-300/60 dark:border-white/10">
             {MODULES.map((m) => {
               const Icon = m.icon;
+              const isSelected = m.key === activeKey;
               return (
-                <a
+                <button
                   key={m.key}
-                  href="#modules"
-                  onClick={() => setActiveKey(m.key)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/75 dark:bg-[#18191E]/75 backdrop-blur-sm border border-zinc-200/80 dark:border-white/[0.08] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#22232A] transition-colors"
+                  type="button"
+                  onClick={() => selectModule(m.key)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border text-xs font-medium transition-colors cursor-pointer text-left ${
+                    isSelected
+                      ? "bg-zinc-900 dark:bg-white text-white dark:text-[#111215] border-zinc-900 dark:border-white"
+                      : "bg-white/75 dark:bg-[#18191E]/75 border-zinc-200/80 dark:border-white/[0.08] text-zinc-800 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#22232A]"
+                  }`}
                 >
-                  <Icon className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                  <Icon className="w-3.5 h-3.5 shrink-0 opacity-80" />
                   <span className="truncate">{m.label}</span>
-                </a>
+                </button>
               );
             })}
           </div>
@@ -361,14 +414,13 @@ export default function LandingPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-              Connected Modules
+              Platform Capabilities
             </p>
             <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-zinc-900 dark:text-white">
-              Everything you operate, under one roof.
+              Built for trusted client delivery and verified proof.
             </h2>
           </div>
 
-          {/* Horizontal Pill Tabs */}
           <div className="flex flex-wrap gap-1.5 p-1 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181C]">
             {MODULES.map((m) => {
               const active = m.key === activeKey;
@@ -390,9 +442,8 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* 12-Col Bento Grid */}
+        {/* Dynamic 12-Col Bento Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Active Module Detail Card */}
           <div className="lg:col-span-5 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-[#FAFAFA] dark:bg-[#17181C] p-7 flex flex-col justify-between gap-8">
             <div className="space-y-5">
               <div className="w-10 h-10 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111215] flex items-center justify-center text-zinc-900 dark:text-white">
@@ -426,42 +477,74 @@ export default function LandingPage() {
               className="inline-flex items-center justify-between rounded-xl border border-zinc-300 dark:border-white/10 bg-white dark:bg-[#111215] px-4 py-2.5 text-xs font-medium text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-[#1F2026] transition-colors"
             >
               <span>
-                {signedInUser ? `Open ${activeModule.label}` : "Create account to access"}
+                {signedInUser
+                  ? `Open ${activeModule.label}`
+                  : `Get started with ${activeModule.label}`}
               </span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
 
-          {/* Architectural Render Card */}
+          {/* Dynamic Module Preview Card */}
           <div className="lg:col-span-7 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-[#F4F4F5] dark:bg-[#191919] overflow-hidden flex flex-col">
-            <div className="flex-1 min-h-[280px] sm:min-h-[340px] relative overflow-hidden">
+            <div className="relative h-56 sm:h-64 overflow-hidden border-b border-zinc-200 dark:border-white/[0.08]">
               <img
                 src="/images/ona-showcase.jpg"
                 alt="ENEM workspace architecture"
                 className="w-full h-full object-cover invert brightness-105 contrast-90 dark:invert-0 dark:brightness-100 dark:contrast-100"
               />
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                <span className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-[#111215]/90 border border-zinc-200 dark:border-white/10 text-[11px] font-mono text-zinc-800 dark:text-zinc-200">
+                  {activeModule.previewBadge}
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-[#111215]/90 border border-zinc-200 dark:border-white/10 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  {activeModule.previewRoute}
+                </span>
+              </div>
             </div>
-            <div className="px-6 py-4 border-t border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#17181C] flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="font-medium text-zinc-900 dark:text-white">
-                Isolated Multi-User Architecture
-              </span>
-              <span className="font-mono text-zinc-500 dark:text-zinc-400">
-                Scrypt Auth · Per-User Events · Real-Time Health
-              </span>
+
+            <div className="p-6 bg-white dark:bg-[#17181C] flex-1 flex flex-col justify-between gap-5">
+              <div className="grid grid-cols-3 gap-3">
+                {activeModule.previewMetrics.map((m) => (
+                  <div
+                    key={m.label}
+                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-[#FAFAFA] dark:bg-[#111215] p-3.5"
+                  >
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {m.label}
+                    </p>
+                    <p className="text-sm sm:text-base font-mono font-semibold text-zinc-900 dark:text-white mt-1">
+                      {m.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="font-medium text-zinc-900 dark:text-white">
+                  {activeModule.label}
+                </span>
+                <span className="font-mono text-zinc-500 dark:text-zinc-400">
+                  {activeModule.previewFooter}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 3-Step Workflow Section */}
-      <section id="workflow" className="border-y border-zinc-200 dark:border-white/[0.06] bg-[#FAFAFA] dark:bg-[#141519] py-20 px-5 sm:px-8">
+      <section
+        id="workflow"
+        className="border-y border-zinc-200 dark:border-white/[0.06] bg-[#FAFAFA] dark:bg-[#141519] py-20 px-5 sm:px-8"
+      >
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="max-w-xl space-y-2">
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
               How It Works
             </p>
             <h2 className="text-3xl font-medium tracking-[-0.02em] text-zinc-900 dark:text-white">
-              From sign-up to live operations in three steps.
+              From 1-link offer to verified Proof-of-Work in three steps.
             </h2>
           </div>
 
@@ -469,18 +552,18 @@ export default function LandingPage() {
             {[
               {
                 step: "01",
-                title: "Create your account",
-                desc: "Register with your name, role, and password. Every workspace gets an isolated session cookie and private store.",
+                title: "Publish a 1-link offer",
+                desc: "Define scope, turnaround, revision limits, and fee split. Share a clean link clients can fund without creating an account.",
               },
               {
                 step: "02",
-                title: "Configure events & studios",
-                desc: "Schedule your own events, spin up studio productions across 4 formats, or launch social channels and store offers.",
+                title: "Deliver with SHA-256 proof",
+                desc: "Funded milestones sit in a balanced double-entry ledger until you submit a hashed delivery and the client clicks Approve.",
               },
               {
                 step: "03",
-                title: "Monitor everything live",
-                desc: "Track live event statuses, inspect system health metrics, and collaborate with your community in real time.",
+                title: "Mint Ed25519 Proof-of-Work",
+                desc: "Every approved delivery automatically mints an Ed25519-signed certificate and unlocks 1-click repeat retainers.",
               },
             ].map((item) => (
               <div
@@ -532,7 +615,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Clean ENEM Footer */}
+      {/* Public Non-Bouncing ENEM Footer */}
       <footer className="border-t border-zinc-200 dark:border-white/[0.08] py-10 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="flex items-center gap-2.5">
@@ -544,23 +627,26 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
-            <Link href="/dashboard" className="hover:text-zinc-900 dark:hover:text-white">
-              Dashboard
-            </Link>
-            <Link href="/studios" className="hover:text-zinc-900 dark:hover:text-white">
-              Studios
-            </Link>
-            <Link href="/social" className="hover:text-zinc-900 dark:hover:text-white">
-              Social
-            </Link>
-            <Link href="/marketplace" className="hover:text-zinc-900 dark:hover:text-white">
-              Marketplace
-            </Link>
+            <a href="#modules" className="hover:text-zinc-900 dark:hover:text-white">
+              Capabilities
+            </a>
+            <a href="#workflow" className="hover:text-zinc-900 dark:hover:text-white">
+              How it works
+            </a>
             <Link href="/status" className="hover:text-zinc-900 dark:hover:text-white">
               Status
             </Link>
+            <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-white">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white">
+              Privacy
+            </Link>
             <Link href="/login" className="hover:text-zinc-900 dark:hover:text-white">
               Sign in
+            </Link>
+            <Link href="/signup" className="hover:text-zinc-900 dark:hover:text-white">
+              Get started
             </Link>
           </div>
         </div>
