@@ -88,7 +88,7 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/account")
+    fetch("/api/account", { cache: "no-store", credentials: "include" })
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;

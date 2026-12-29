@@ -16,6 +16,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
@@ -54,10 +55,12 @@ export default function SignupPage() {
     }
 
     setLoading(true);
+    setNotice("");
     try {
       const res = await fetch("/api/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           mode: "signup",
           displayName,
@@ -67,7 +70,11 @@ export default function SignupPage() {
         }),
       });
       const raw = await res.text();
-      let data: { error?: string } = {};
+      let data: {
+        error?: string;
+        message?: string;
+        requiresEmailConfirmation?: boolean;
+      } = {};
       try {
         data = raw ? JSON.parse(raw) : {};
       } catch {
@@ -75,6 +82,13 @@ export default function SignupPage() {
       }
       if (!res.ok) {
         setError(data.error || `Unable to create account (HTTP ${res.status}).`);
+        return;
+      }
+      if (data.requiresEmailConfirmation) {
+        setNotice(
+          data.message ||
+            "Account created! Please check your email to confirm your address before signing in."
+        );
         return;
       }
       router.push("/dashboard");
@@ -133,6 +147,15 @@ export default function SignupPage() {
           {error && (
             <div className="text-xs text-zinc-900 dark:text-white bg-zinc-100 dark:bg-white/10 border border-zinc-300 dark:border-white/20 px-3.5 py-2.5">
               {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-3 space-y-1.5">
+              <p>{notice}</p>
+              <Link href="/login" className="inline-block font-medium underline">
+                Go to Sign In →
+              </Link>
             </div>
           )}
 

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { readOnaDb, writeOnaDb } from "./store";
+import { createSupabaseServerClient, isSupabaseConfigured } from "./supabase/server";
 import { OnaAccount, OnaDatabase, OnaUser } from "./types";
 
 export const SESSION_COOKIE_NAME = "ona_session";
@@ -57,6 +58,45 @@ export async function getSessionContext(req?: NextRequest): Promise<{
   token: string | null;
 }> {
   const db = readOnaDb();
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createSupabaseServerClient(req);
+      const {
+        data: { user: sbUser },
+      } = await supabase.auth.getUser();
+
+      if (sbUser && sbUser.email) {
+        const email = sbUser.email;
+        const meta = sbUser.user_metadata || {};
+        const displayName =
+          (typeof meta.display_name === "string" && meta.display_name.trim()) ||
+          (typeof meta.full_name === "string" && meta.full_name.trim()) ||
+          email.split("@")[0];
+        const handle =
+          (typeof meta.handle === "string" && meta.handle.trim()) ||
+          email.split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+        const role =
+          (typeof meta.role === "string" && meta.role.trim()) || "Creator";
+
+        const user: OnaUser = {
+          id: sbUser.id,
+          displayName,
+          email,
+          signedIn: true,
+          role,
+          handle,
+          trustTier: "tier_0_new",
+          kycStatus: "unverified",
+        };
+        return { db, account: null, user, token: null };
+      }
+      return { db, account: null, user: toPublicUser(null), token: null };
+    } catch {
+      return { db, account: null, user: toPublicUser(null), token: null };
+    }
+  }
+
   let token: string | null = null;
 
   if (req) {
