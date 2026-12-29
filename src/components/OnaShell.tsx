@@ -21,6 +21,12 @@ import {
   X,
 } from "lucide-react";
 import { AgentBriefPanel } from "./ui/AgentBriefPanel";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 const WORKSPACE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
@@ -63,7 +69,7 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
   const [cmdQuery, setCmdQuery] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
   const [mounted, setMounted] = useState(false);
 
   const isWorkspaceRoute = WORKSPACE_ROUTES.has(pathname);
@@ -73,29 +79,26 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    return subscribeSystemTheme(setTheme);
   }, []);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   useEffect(() => {
+    if (!isWorkspaceRoute) return;
     let cancelled = false;
+    setAuthChecked(false);
     fetch("/api/account", { cache: "no-store", credentials: "include" })
-      .then((r) => r.json())
-      .then((d) => {
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
         if (cancelled) return;
         const signedIn = Boolean(d.user?.signedIn);
         setUserEmail(signedIn ? d.user.email : null);
         setAuthChecked(true);
-        if (!signedIn && isWorkspaceRoute) {
+        if (ok && !signedIn) {
           router.replace(`/login?next=${encodeURIComponent(pathname)}`);
         }
       })

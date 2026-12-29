@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   attachSessionCookie,
   clearSessionCookie,
-  createSessionToken,
+  createSignedSessionToken,
   destroySession,
   getSessionContext,
   hashPassword,
@@ -11,6 +11,8 @@ import {
 } from "@/lib/auth";
 import { writeOnaDb } from "@/lib/store";
 import {
+  applyBufferedCookies,
+  BufferedCookie,
   createSupabaseServerClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
@@ -36,8 +38,8 @@ export async function POST(req: NextRequest) {
 
     // 1. Supabase Auth path when Supabase env vars are configured
     if (isSupabaseConfigured()) {
-      const pendingRes = NextResponse.json({ ok: true });
-      const supabase = await createSupabaseServerClient(req, pendingRes);
+      const cookieBuffer: BufferedCookie[] = [];
+      const supabase = await createSupabaseServerClient(req, cookieBuffer);
 
       if (mode === "logout") {
         await supabase.auth.signOut();
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest) {
           user: toPublicUser(null),
           message: "You have signed out.",
         });
-        pendingRes.cookies.getAll().forEach((c) => res.cookies.set(c));
+        applyBufferedCookies(res, cookieBuffer);
         return res;
       }
 
@@ -87,7 +89,7 @@ export async function POST(req: NextRequest) {
           },
           message: "Welcome back. You are signed in.",
         });
-        pendingRes.cookies.getAll().forEach((c) => res.cookies.set(c));
+        applyBufferedCookies(res, cookieBuffer);
         return res;
       }
 
@@ -172,7 +174,7 @@ export async function POST(req: NextRequest) {
             message:
               "Account created! Please check your email to confirm your address before signing in.",
           });
-          pendingRes.cookies.getAll().forEach((c) => res.cookies.set(c));
+          applyBufferedCookies(res, cookieBuffer);
           return res;
         }
 
@@ -187,7 +189,7 @@ export async function POST(req: NextRequest) {
           },
           message: "Your account has been created.",
         });
-        pendingRes.cookies.getAll().forEach((c) => res.cookies.set(c));
+        applyBufferedCookies(res, cookieBuffer);
         return res;
       }
 
@@ -234,7 +236,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const newToken = createSessionToken();
+      const newToken = createSignedSessionToken(account);
       db.sessions[newToken] = account.id;
       writeOnaDb(db);
 
@@ -324,7 +326,7 @@ export async function POST(req: NextRequest) {
       };
 
       db.accounts.push(newAccount);
-      const newToken = createSessionToken();
+      const newToken = createSignedSessionToken(newAccount);
       db.sessions[newToken] = newAccount.id;
       writeOnaDb(db);
 

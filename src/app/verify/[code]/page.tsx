@@ -10,6 +10,12 @@ import {
   ShieldCheck,
   Sun,
 } from "lucide-react";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 interface VerifiedPayload {
   powCode: string;
@@ -37,7 +43,7 @@ export default function VerifyPoWPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showProof, setShowProof] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   const verify = useCallback(async () => {
     setLoading(true);
@@ -60,18 +66,14 @@ export default function VerifyPoWPage() {
   }, [params.code]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    const unsub = subscribeSystemTheme(setTheme);
     verify();
+    return unsub;
   }, [verify]);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   return (

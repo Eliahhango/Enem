@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import {
+  applyBufferedCookies,
+  BufferedCookie,
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const next = req.nextUrl.searchParams.get("next") || "/dashboard";
 
   if (code && isSupabaseConfigured()) {
-    const res = NextResponse.redirect(new URL(next, req.url));
-    const supabase = await createSupabaseServerClient(req, res);
+    const cookieBuffer: BufferedCookie[] = [];
+    const supabase = await createSupabaseServerClient(req, cookieBuffer);
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      const res = NextResponse.redirect(new URL(next, req.url));
+      applyBufferedCookies(res, cookieBuffer);
       return res;
     }
   }

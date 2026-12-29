@@ -3,26 +3,27 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Loader2, Moon, Sun } from "lucide-react";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    return subscribeSystemTheme(setTheme);
   }, []);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   async function handleSubmit(e: React.FormEvent) {

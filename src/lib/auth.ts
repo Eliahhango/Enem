@@ -7,6 +7,14 @@ import { OnaAccount, OnaDatabase, OnaUser } from "./types";
 
 export const SESSION_COOKIE_NAME = "ona_session";
 
+function getSessionSecret(): string {
+  return (
+    process.env.ENEM_SESSION_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    "enem_stateless_session_secret_v1"
+  );
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -22,6 +30,69 @@ export function verifyPassword(password: string, stored: string): boolean {
   const derivedBuf = crypto.scryptSync(password, salt, 64);
   if (keyBuf.length !== derivedBuf.length) return false;
   return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
+
+/**
+ * Creates a stateless HMAC-SHA256 signed session token so authentication persists
+ * across serverless lambda instances even without shared /tmp disk.
+ */
+export function createSignedSessionToken(account: OnaAccount): string {
+  const payload = {
+    id: account.id,
+    displayName: account.displayName,
+    email: account.email,
+    role: account.role,
+    handle: account.handle,
+    trustTier: account.trustTier || "tier_0_new",
+    kycStatus: account.kycStatus || "unverified",
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf-8").toString(
+    "base64url"
+  );
+  const sig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifySignedSessionToken(token: string): OnaUser | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    const expected = crypto
+      .createHmac("sha256", getSessionSecret())
+      .update(encoded)
+      .digest("base64url");
+    if (
+      sig.length !== expected.length ||
+      !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+    ) {
+      return null;
+    }
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf-8")
+    );
+    if (!parsed.id || !parsed.email || (parsed.exp && Date.now() > parsed.exp)) {
+      return null;
+    }
+    return {
+      id: parsed.id,
+      displayName: parsed.displayName || parsed.email.split("@")[0],
+      email: parsed.email,
+      signedIn: true,
+      role: parsed.role || "Creator",
+      handle:
+        parsed.handle ||
+        parsed.email.split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "_"),
+      trustTier: parsed.trustTier || "tier_0_new",
+      kycStatus: parsed.kycStatus || "unverified",
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function createSessionToken(): string {
@@ -98,7 +169,6 @@ export async function getSessionContext(req?: NextRequest): Promise<{
   }
 
   let token: string | null = null;
-
   if (req) {
     token = req.cookies.get(SESSION_COOKIE_NAME)?.value ?? null;
   } else {
@@ -110,6 +180,15 @@ export async function getSessionContext(req?: NextRequest): Promise<{
     return { db, account: null, user: toPublicUser(null), token: null };
   }
 
+  // 1. Try stateless HMAC-signed session token first (works across serverless instances)
+  const signedUser = verifySignedSessionToken(token);
+  if (signedUser) {
+    const existingAccount =
+      db.accounts.find((a) => a.id === signedUser.id) ?? null;
+    return { db, account: existingAccount, user: signedUser, token };
+  }
+
+  // 2. Fallback to legacy opaque session map
   const userId = db.sessions[token];
   if (!userId) {
     return { db, account: null, user: toPublicUser(null), token };

@@ -16,6 +16,12 @@ import {
 import { EnemContract, EnemPoWCard, PoWVisibility } from "@/lib/types";
 import { computeProtectionFee, formatMoneyMinor } from "@/lib/ledger";
 import { Select } from "@/components/ui/Select";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 export default function ClientContractWorkspacePage() {
   const params = useParams<{ token: string }>();
@@ -26,7 +32,7 @@ export default function ClientContractWorkspacePage() {
   const [error, setError] = useState("");
   const [visibility, setVisibility] = useState<PoWVisibility>("public_full");
   const [endorsement, setEndorsement] = useState("");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   const loadContract = useCallback(async () => {
     setLoading(true);
@@ -48,18 +54,14 @@ export default function ClientContractWorkspacePage() {
   }, [params.token]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    const unsub = subscribeSystemTheme(setTheme);
     loadContract();
+    return unsub;
   }, [loadContract]);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   async function runAction(

@@ -10,6 +10,12 @@ import {
   RefreshCw,
   Sun,
 } from "lucide-react";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 interface HealthService {
   id: string;
@@ -36,20 +42,15 @@ export default function StatusPage() {
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    return subscribeSystemTheme(setTheme);
   }, []);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   const fetchHealth = useCallback(async () => {

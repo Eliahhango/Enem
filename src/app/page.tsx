@@ -1,6 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -151,13 +157,11 @@ export default function LandingPage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [activeKey, setActiveKey] = useState<ModuleKey>("offers");
   const [signedInUser, setSignedInUser] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    const unsub = subscribeSystemTheme(setTheme);
 
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -171,14 +175,14 @@ export default function LandingPage() {
       })
       .catch(() => {});
 
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      unsub();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   function selectModule(key: ModuleKey) {

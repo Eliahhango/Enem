@@ -2,6 +2,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
+export interface BufferedCookie {
+  name: string;
+  value: string;
+  options: CookieOptions;
+}
+
 export function getSupabaseEnv(): { url: string; anonKey: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const anonKey =
@@ -17,9 +23,21 @@ export function isSupabaseConfigured(): boolean {
   return getSupabaseEnv() !== null;
 }
 
+export function applyBufferedCookies(
+  res: NextResponse,
+  buffer: BufferedCookie[]
+): void {
+  for (const c of buffer) {
+    res.cookies.set(c.name, c.value, {
+      path: "/",
+      ...c.options,
+    });
+  }
+}
+
 export async function createSupabaseServerClient(
   req?: NextRequest,
-  res?: NextResponse
+  cookieBuffer?: BufferedCookie[]
 ) {
   const env = getSupabaseEnv();
   if (!env) {
@@ -35,11 +53,9 @@ export async function createSupabaseServerClient(
         setAll(
           cookiesToSet: { name: string; value: string; options: CookieOptions }[]
         ) {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            if (res) {
-              res.cookies.set(name, value, options);
-            }
-          });
+          if (cookieBuffer) {
+            cookiesToSet.forEach((c) => cookieBuffer.push(c));
+          }
         },
       },
     });

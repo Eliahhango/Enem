@@ -13,6 +13,12 @@ import {
 } from "lucide-react";
 import { EnemOffering, EnemPoWCard } from "@/lib/types";
 import { computeProtectionFee, formatMoneyMinor } from "@/lib/ledger";
+import {
+  resolveTheme,
+  subscribeSystemTheme,
+  ThemeMode,
+  toggleThemePreference,
+} from "@/lib/theme";
 
 export default function PublicOfferPage() {
   const params = useParams<{ handle: string; slug: string }>();
@@ -26,13 +32,11 @@ export default function PublicOfferPage() {
   const [clientEmail, setClientEmail] = useState("");
   const [clientCompany, setClientCompany] = useState("");
   const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ona_theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    setTheme(resolveTheme());
+    const unsub = subscribeSystemTheme(setTheme);
 
     fetch(
       `/api/offerings?handle=${encodeURIComponent(
@@ -51,13 +55,12 @@ export default function PublicOfferPage() {
       })
       .catch(() => setError("Failed to load offering."))
       .finally(() => setLoading(false));
+
+    return unsub;
   }, [params.handle, params.slug]);
 
   function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("ona_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+    setTheme(toggleThemePreference(theme));
   }
 
   async function startCheckout(e: React.FormEvent) {
