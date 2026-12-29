@@ -96,6 +96,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const baseHandle = (
+      (typeof displayName === "string" && displayName.trim()) ||
+      normalizedEmail.split("@")[0] ||
+      "creator"
+    )
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "_")
+      .replace(/_+/g, "_")
+      .slice(0, 28);
+    const handleExists = db.accounts.some(
+      (a) => (a.handle || "").toLowerCase() === baseHandle
+    );
+
     const newAccount: OnaAccount = {
       id: `usr_${Date.now()}`,
       displayName:
@@ -105,6 +118,11 @@ export async function POST(req: NextRequest) {
       email: normalizedEmail,
       passwordHash: hashPassword(password),
       role: (typeof role === "string" && role.trim()) || "Creator",
+      handle: handleExists
+        ? `${baseHandle}_${String(Date.now()).slice(-4)}`
+        : baseHandle || `user_${String(Date.now()).slice(-4)}`,
+      trustTier: "tier_0_new",
+      kycStatus: "unverified",
       createdAt: new Date().toISOString(),
     };
 

@@ -5,11 +5,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  BadgeCheck,
   BookOpen,
   Clapperboard,
   Cpu,
+  FileCheck2,
   LayoutGrid,
   Moon,
+  Repeat,
   Search,
   Store,
   Sun,
@@ -21,6 +24,9 @@ import { AgentBriefPanel } from "./ui/AgentBriefPanel";
 
 const WORKSPACE_NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
+  { href: "/offers", label: "Offers & Contracts", icon: FileCheck2 },
+  { href: "/portfolio", label: "Proof of Work", icon: BadgeCheck },
+  { href: "/retainers", label: "Retainers", icon: Repeat },
   { href: "/intelligence", label: "Intelligence", icon: BookOpen },
   { href: "/studios", label: "Studios", icon: Clapperboard },
 ];
@@ -39,6 +45,9 @@ const ALL_NAV = [
 
 const WORKSPACE_ROUTES = new Set([
   "/dashboard",
+  "/offers",
+  "/portfolio",
+  "/retainers",
   "/intelligence",
   "/studios",
   "/social",

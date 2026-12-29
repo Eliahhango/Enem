@@ -9,7 +9,7 @@ const globalForOna = globalThis as unknown as {
   __onaDataDir?: string;
 };
 
-function resolveDataDir(): string {
+export function resolveDataDir(): string {
   if (globalForOna.__onaDataDir) return globalForOna.__onaDataDir;
   const primary = path.join(process.cwd(), "data");
   try {
@@ -69,6 +69,12 @@ export function getDefaultOnaDb(): OnaDatabase {
       listings: [],
       orders: [],
       researchNotes: [],
+      offerings: [],
+      contracts: [],
+      powCards: [],
+      retainers: [],
+      ledgerTransactions: [],
+      ledgerEntries: [],
     };
   }
 
@@ -84,6 +90,9 @@ export function getDefaultOnaDb(): OnaDatabase {
       email: "member@ona.world",
       signedIn: false,
       role: "Creator",
+      handle: "ona_member",
+      trustTier: "tier_1_verified",
+      kycStatus: "verified",
     },
     accounts: [
       {
@@ -92,6 +101,10 @@ export function getDefaultOnaDb(): OnaDatabase {
         email: "member@ona.world",
         passwordHash: defaultHash,
         role: "Creator",
+        handle: "ona_member",
+        headline: "Full-Stack Builder & Media Producer",
+        trustTier: "tier_1_verified",
+        kycStatus: "verified",
         createdAt: new Date(Date.now() - 86400 * 1000 * 14).toISOString(),
       },
     ],
@@ -335,6 +348,115 @@ export function getDefaultOnaDb(): OnaDatabase {
     ],
     orders: [],
     researchNotes: [],
+    offerings: [
+      {
+        id: "off_01",
+        creatorId: "usr_ona_01",
+        creatorHandle: "ona_member",
+        creatorName: "ONA Member",
+        slug: "saas-landing-mvp",
+        title: "High-Converting SaaS Landing Page (Next.js)",
+        summary:
+          "Production-ready Next.js + Tailwind CSS landing page with responsive layout, SEO, and deployment.",
+        scopeChecklist: [
+          "Responsive Next.js App Router + Tailwind build",
+          "Dark & White theme parity with Core Web Vitals >= 95",
+          "Vercel / Cloudflare deployment + source handoff",
+        ],
+        priceMinor: 120000,
+        currency: "USD",
+        turnaroundDays: 7,
+        revisionLimit: 2,
+        feeBearer: "split",
+        defaultPowVisibility: "public_full",
+        isActive: true,
+        createdAt: new Date(Date.now() - 86400 * 1000 * 3).toISOString(),
+      },
+    ],
+    contracts: [
+      {
+        id: "ctr_01",
+        contractCode: "ENEM-2026-004192",
+        offeringId: "off_01",
+        creatorId: "usr_ona_01",
+        creatorHandle: "ona_member",
+        creatorName: "ONA Member",
+        clientEmail: "founder@acme-studio.io",
+        clientCompany: "Acme Studio",
+        title: "SaaS Landing Page & Checkout Flow",
+        category: "Web Engineering",
+        currency: "USD",
+        totalAmountMinor: 120000,
+        feeBearer: "split",
+        powVisibility: "public_full",
+        autoReleaseDays: 7,
+        checkoutToken: "tok_demo_enem_01",
+        milestones: [
+          {
+            id: "ms_01",
+            sequenceNo: 1,
+            title: "Milestone 1 — Core Build & Staging Preview",
+            amountMinor: 120000,
+            platformFeeMinor: 4200,
+            currency: "USD",
+            status: "funded_held",
+            revisionsUsed: 0,
+            revisionLimit: 2,
+            fundedAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+            deliveries: [],
+          },
+        ],
+        createdAt: new Date(Date.now() - 86400 * 1000 * 2).toISOString(),
+      },
+    ],
+    powCards: [],
+    retainers: [
+      {
+        id: "ret_01",
+        creatorId: "usr_ona_01",
+        creatorHandle: "ona_member",
+        clientEmail: "ops@horizon-labs.com",
+        title: "Monthly Product Engineering Retainer",
+        amountMinor: 240000,
+        currency: "USD",
+        billingInterval: "monthly",
+        cyclesCompleted: 3,
+        platformFeeBps: 150,
+        status: "active",
+        nextBillingAt: new Date(Date.now() + 86400 * 1000 * 18).toISOString(),
+        createdAt: new Date(Date.now() - 86400 * 1000 * 60).toISOString(),
+      },
+    ],
+    ledgerTransactions: [
+      {
+        id: "ltx_seed_01",
+        idempotencyKey: "seed_fund_ms_01",
+        referenceType: "milestone_fund",
+        referenceId: "ms_01",
+        description: "Client funded Milestone 1 (ENEM-2026-004192)",
+        createdAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+      },
+    ],
+    ledgerEntries: [
+      {
+        id: "len_seed_01",
+        transactionId: "ltx_seed_01",
+        accountCode: "psp_clearing:USD",
+        direction: "debit",
+        amountMinor: 120000,
+        currency: "USD",
+        createdAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+      },
+      {
+        id: "len_seed_02",
+        transactionId: "ltx_seed_01",
+        accountCode: "escrow_held:usr_ona_01:USD",
+        direction: "credit",
+        amountMinor: 120000,
+        currency: "USD",
+        createdAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+      },
+    ],
   };
 }
 
@@ -388,6 +510,24 @@ export function readOnaDb(): OnaDatabase {
       researchNotes: Array.isArray(parsed.researchNotes)
         ? parsed.researchNotes
         : defaults.researchNotes,
+      offerings: Array.isArray(parsed.offerings)
+        ? parsed.offerings
+        : defaults.offerings,
+      contracts: Array.isArray(parsed.contracts)
+        ? parsed.contracts
+        : defaults.contracts,
+      powCards: Array.isArray(parsed.powCards)
+        ? parsed.powCards
+        : defaults.powCards,
+      retainers: Array.isArray(parsed.retainers)
+        ? parsed.retainers
+        : defaults.retainers,
+      ledgerTransactions: Array.isArray(parsed.ledgerTransactions)
+        ? parsed.ledgerTransactions
+        : defaults.ledgerTransactions,
+      ledgerEntries: Array.isArray(parsed.ledgerEntries)
+        ? parsed.ledgerEntries
+        : defaults.ledgerEntries,
     };
     globalForOna.__onaMemoryDb = normalized;
     return normalized;

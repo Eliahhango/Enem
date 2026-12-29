@@ -42,6 +42,11 @@ export function toPublicUser(account: OnaAccount | null): OnaUser {
     email: account.email,
     signedIn: true,
     role: account.role,
+    handle:
+      account.handle ||
+      account.email.split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "_"),
+    trustTier: account.trustTier || "tier_0_new",
+    kycStatus: account.kycStatus || "unverified",
   };
 }
 

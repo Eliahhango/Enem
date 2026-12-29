@@ -1,9 +1,15 @@
+export type TrustTier = "tier_0_new" | "tier_1_verified" | "tier_2_trusted";
+export type KycStatus = "unverified" | "pending" | "verified";
+
 export interface OnaUser {
   id: string;
   displayName: string;
   email: string;
   signedIn: boolean;
   role?: string;
+  handle?: string;
+  trustTier?: TrustTier;
+  kycStatus?: KycStatus;
 }
 
 export interface OnaAccount {
@@ -12,6 +18,10 @@ export interface OnaAccount {
   email: string;
   passwordHash: string;
   role: string;
+  handle?: string;
+  headline?: string;
+  trustTier?: TrustTier;
+  kycStatus?: KycStatus;
   createdAt: string;
 }
 
@@ -125,6 +135,148 @@ export interface ResearchNote {
   createdAt: string;
 }
 
+/* ---------------- ENEM: 1-LINK OFFERS, MILESTONE PROTECTION, PoW, RETAINERS & LEDGER ---------------- */
+export type FeeBearer = "client" | "creator" | "split";
+export type PoWVisibility = "public_full" | "nda_redacted" | "private_token";
+export type MilestoneStatus =
+  | "pending_funding"
+  | "funded_held"
+  | "delivered"
+  | "revision_requested"
+  | "approved"
+  | "auto_approved"
+  | "disputed"
+  | "released";
+export type RetainerInterval = "biweekly" | "monthly";
+export type RetainerStatus = "pending_setup" | "active" | "paused" | "cancelled";
+
+export interface EnemOffering {
+  id: string;
+  creatorId: string;
+  creatorHandle: string;
+  creatorName: string;
+  slug: string;
+  title: string;
+  summary: string;
+  scopeChecklist: string[];
+  priceMinor: number;
+  currency: MarketplaceCurrency;
+  turnaroundDays: number;
+  revisionLimit: number;
+  feeBearer: FeeBearer;
+  defaultPowVisibility: PoWVisibility;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface EnemDelivery {
+  id: string;
+  versionNo: number;
+  deliveryNote: string;
+  externalUrl?: string;
+  bundleSha256: string;
+  createdAt: string;
+}
+
+export interface EnemMilestone {
+  id: string;
+  sequenceNo: number;
+  title: string;
+  amountMinor: number;
+  platformFeeMinor: number;
+  currency: MarketplaceCurrency;
+  status: MilestoneStatus;
+  revisionsUsed: number;
+  revisionLimit: number;
+  fundedAt?: string;
+  deliveredAt?: string;
+  autoReleaseAt?: string;
+  approvedAt?: string;
+  disputeReason?: string;
+  deliveries: EnemDelivery[];
+}
+
+export interface EnemContract {
+  id: string;
+  contractCode: string;
+  offeringId?: string;
+  creatorId: string;
+  creatorHandle: string;
+  creatorName: string;
+  clientEmail: string;
+  clientCompany?: string;
+  title: string;
+  category: string;
+  currency: MarketplaceCurrency;
+  totalAmountMinor: number;
+  feeBearer: FeeBearer;
+  powVisibility: PoWVisibility;
+  autoReleaseDays: number;
+  checkoutToken: string;
+  milestones: EnemMilestone[];
+  createdAt: string;
+}
+
+export interface EnemPoWCard {
+  id: string;
+  powCode: string;
+  creatorId: string;
+  creatorHandle: string;
+  creatorName: string;
+  contractId: string;
+  milestoneId: string;
+  visibility: PoWVisibility;
+  title: string;
+  category: string;
+  amountBand: string;
+  onTimeDelivered: boolean;
+  clientDisplayName?: string;
+  clientDomainBadge?: string;
+  clientEndorsement?: string;
+  canonicalPayload: Record<string, unknown>;
+  payloadSha256: string;
+  ed25519Signature: string;
+  signingKeyId: string;
+  privateShareToken: string;
+  mintedAt: string;
+}
+
+export interface EnemRetainer {
+  id: string;
+  creatorId: string;
+  creatorHandle: string;
+  clientEmail: string;
+  sourceContractId?: string;
+  title: string;
+  amountMinor: number;
+  currency: MarketplaceCurrency;
+  billingInterval: RetainerInterval;
+  cyclesCompleted: number;
+  platformFeeBps: number;
+  status: RetainerStatus;
+  nextBillingAt: string;
+  createdAt: string;
+}
+
+export interface EnemLedgerEntry {
+  id: string;
+  transactionId: string;
+  accountCode: string;
+  direction: "debit" | "credit";
+  amountMinor: number;
+  currency: MarketplaceCurrency;
+  createdAt: string;
+}
+
+export interface EnemLedgerTransaction {
+  id: string;
+  idempotencyKey: string;
+  referenceType: string;
+  referenceId: string;
+  description: string;
+  createdAt: string;
+}
+
 export interface OnaDatabase {
   user: OnaUser;
   accounts: OnaAccount[];
@@ -135,4 +287,10 @@ export interface OnaDatabase {
   listings: OnaListing[];
   orders: OnaBagOrder[];
   researchNotes: ResearchNote[];
+  offerings: EnemOffering[];
+  contracts: EnemContract[];
+  powCards: EnemPoWCard[];
+  retainers: EnemRetainer[];
+  ledgerTransactions: EnemLedgerTransaction[];
+  ledgerEntries: EnemLedgerEntry[];
 }
