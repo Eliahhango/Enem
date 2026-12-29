@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
 import { readOnaDb, writeOnaDb } from "@/lib/store";
-import { ChatType, TelegramChat } from "@/lib/types";
+import { ChatType, SocialPost, SocialPostKind, TelegramChat } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
   const { db, user } = await getSessionContext(req);
   return NextResponse.json({
     chats: db.chats,
+    posts: db.posts,
     signedIn: user.signedIn,
     user,
   });
@@ -58,6 +59,58 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ chat: newChat, chats: db.chats });
   }
 
+  // Create a Feed Post or Reel (with optional uploaded media)
+  if (body.action === "createPost") {
+    const caption = (body.caption || "").trim();
+    if (!caption && !body.attachment) {
+      return NextResponse.json(
+        { error: "Post caption or media is required." },
+        { status: 400 }
+      );
+    }
+    const kind: SocialPostKind = body.kind === "reel" ? "reel" : "post";
+    const post: SocialPost = {
+      id: `${kind}_${Date.now()}`,
+      author: user.displayName,
+      authorHandle: `@${
+        user.handle ||
+        user.email.split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase()
+      }`,
+      kind,
+      caption: caption.slice(0, 2000),
+      attachment: body.attachment || null,
+      likes: 0,
+      comments: [],
+      createdAt: new Date().toISOString(),
+    };
+    db.posts.unshift(post);
+    writeOnaDb(db);
+    return NextResponse.json({ post, posts: db.posts });
+  }
+
+  // Comment on a Feed Post or Reel
+  if (body.action === "commentPost") {
+    const post = db.posts.find((p) => p.id === body.postId);
+    if (!post) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+    const commentText = (body.text || "").trim();
+    if (!commentText) {
+      return NextResponse.json(
+        { error: "Comment text is required." },
+        { status: 400 }
+      );
+    }
+    post.comments.push({
+      id: `cmt_${Date.now()}`,
+      author: user.displayName,
+      text: commentText.slice(0, 500),
+      createdAt: new Date().toISOString(),
+    });
+    writeOnaDb(db);
+    return NextResponse.json({ post, posts: db.posts });
+  }
+
   // Send a message (with optional media/file attachment)
   const chat = db.chats.find((c) => c.id === body.chatId);
   if (!chat) {
@@ -88,6 +141,17 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const db = readOnaDb();
+
+  if (body.action === "likePost") {
+    const post = db.posts.find((p) => p.id === body.postId);
+    if (!post) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+    post.likes += 1;
+    writeOnaDb(db);
+    return NextResponse.json({ post, posts: db.posts });
+  }
+
   const chat = db.chats.find((c) => c.id === body.chatId);
   if (!chat) {
     return NextResponse.json({ error: "Chat not found." }, { status: 404 });

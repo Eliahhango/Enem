@@ -66,6 +66,7 @@ export function getDefaultOnaDb(): OnaDatabase {
       events: [],
       projects: [],
       chats: [],
+      posts: [],
       listings: [],
       orders: [],
       researchNotes: [],
@@ -288,6 +289,39 @@ export function getDefaultOnaDb(): OnaDatabase {
         ],
       },
     ],
+    posts: [
+      {
+        id: "post_01",
+        author: "ENEM Announcements",
+        authorHandle: "@enem_official",
+        kind: "post",
+        caption:
+          "Welcome to ENEM Social Feeds — share updates, attach real media files, and collaborate across channels.",
+        attachment: null,
+        likes: 14,
+        comments: [
+          {
+            id: "cmt_01",
+            author: "ENEM Member",
+            text: "Clean feed and Telegram channels in one place.",
+            createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+          },
+        ],
+        createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+      },
+      {
+        id: "reel_01",
+        author: "ENEM Studios",
+        authorHandle: "@enem_studios",
+        kind: "reel",
+        caption:
+          "Behind the scenes: 4K multi-camera live broadcast setup for Friday's Creators Summit.",
+        attachment: null,
+        likes: 29,
+        comments: [],
+        createdAt: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
+      },
+    ],
     listings: [
       {
         id: "mkt_01",
@@ -308,11 +342,11 @@ export function getDefaultOnaDb(): OnaDatabase {
         title: "Seasonal Maize & Irrigation Playbook",
         tagline: "Precision planning for 1–10 acre farms.",
         description:
-          "Input budget template, planting calendar, and harvest tracking sheet built for East African smallholders.",
-        price: 45000,
-        currency: "TZS",
+          "Input budget template, planting calendar, and harvest tracking sheet built for modern smallholders.",
+        price: 35,
+        currency: "USD",
         category: "Agriculture",
-        specs: ["TZS Margin Model", "Drip Schedule", "Off-taker Template"],
+        specs: ["USD Margin Model", "Drip Schedule", "Off-taker Template"],
         featured: false,
         active: true,
         createdAt: new Date(Date.now() - 86400 * 1000 * 3).toISOString(),
@@ -323,8 +357,8 @@ export function getDefaultOnaDb(): OnaDatabase {
         tagline: "Designed for creators and emerging brands.",
         description:
           "Editable brand guidelines, typography scales, and social templates for growing businesses.",
-        price: 120000,
-        currency: "TZS",
+        price: 75,
+        currency: "USD",
         category: "Creative services",
         specs: ["40+ Components", "Dark & Light", "Vector Assets"],
         featured: false,
@@ -498,6 +532,7 @@ export function readOnaDb(): OnaDatabase {
           }))
         : defaults.projects,
       chats: Array.isArray(parsed.chats) ? parsed.chats : defaults.chats,
+      posts: Array.isArray(parsed.posts) ? parsed.posts : defaults.posts,
       listings: Array.isArray(parsed.listings)
         ? parsed.listings.map((l: Record<string, unknown>) => ({
             ...l,

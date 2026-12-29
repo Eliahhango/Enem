@@ -29,7 +29,7 @@ const CATEGORIES: ("All" | MarketplaceCategory)[] = [
   "Other",
 ];
 
-const CURRENCIES: MarketplaceCurrency[] = ["TZS", "USD", "KES", "EUR"];
+const CURRENCIES: MarketplaceCurrency[] = ["USD", "EUR", "TZS", "KES"];
 
 interface BagItem {
   listing: OnaListing;
@@ -56,7 +56,7 @@ export default function MarketplacePage() {
   const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState<MarketplaceCurrency>("TZS");
+  const [currency, setCurrency] = useState<MarketplaceCurrency>("USD");
   const [kind, setKind] = useState<MarketplaceCategory>("Technology");
   const [busy, setBusy] = useState(false);
 
@@ -113,6 +113,16 @@ export default function MarketplacePage() {
 
   function removeFromBag(listingId: string) {
     setBag((prev) => prev.filter((i) => i.listing.id !== listingId));
+  }
+
+  function updateQty(listingId: string, delta: number) {
+    setBag((prev) =>
+      prev
+        .map((i) =>
+          i.listing.id === listingId ? { ...i, qty: i.qty + delta } : i
+        )
+        .filter((i) => i.qty > 0)
+    );
   }
 
   async function checkoutBag() {
@@ -471,9 +481,26 @@ export default function MarketplacePage() {
                           {listing.title}
                         </p>
                         <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                          Qty {qty} · {listing.currency}{" "}
+                          {listing.currency}{" "}
                           {(listing.price * qty).toLocaleString()}
                         </p>
+                        <div className="inline-flex items-center gap-2 mt-2 border border-zinc-200 dark:border-white/[0.08] rounded-full px-2 py-0.5 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(listing.id, -1)}
+                            className="px-1 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                          >
+                            −
+                          </button>
+                          <span className="font-mono">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(listing.id, 1)}
+                            className="px-1 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -489,14 +516,25 @@ export default function MarketplacePage() {
             </div>
 
             {bag.length > 0 && (
-              <button
-                type="button"
-                disabled={checkingOut}
-                onClick={checkoutBag}
-                className="w-full py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-              >
-                {checkingOut ? "Processing…" : "Confirm Order"}
-              </button>
+              <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-500">Subtotal</span>
+                  <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                    {bag[0].listing.currency}{" "}
+                    {bag
+                      .reduce((s, b) => s + b.listing.price * b.qty, 0)
+                      .toLocaleString()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkingOut}
+                  onClick={checkoutBag}
+                  className="w-full py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {checkingOut ? "Processing…" : "Confirm Order"}
+                </button>
+              </div>
             )}
           </div>
         </div>

@@ -102,8 +102,8 @@ export default function IntelligencePage() {
 
   const [area, setArea] = useState("1");
   const [yieldKg, setYieldKg] = useState("1000");
-  const [price, setPrice] = useState("2500");
-  const [cost, setCost] = useState("1200000");
+  const [price, setPrice] = useState("2.50");
+  const [cost, setCost] = useState("1200");
 
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState<ResearchNote[]>([]);
@@ -214,7 +214,7 @@ export default function IntelligencePage() {
             </div>
             <div className="flex items-baseline gap-2.5">
               <span className="text-2xl font-medium font-mono tabular-nums tracking-[-0.03em] text-zinc-900 dark:text-[#EDEDEF]">
-                TSh {margin.toLocaleString("en-US")}
+                ${margin.toLocaleString("en-US")}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-[#63666F]">
                 <span
@@ -447,12 +447,13 @@ export default function IntelligencePage() {
                   <input
                     type="number"
                     min="0"
+                    step="0.01"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     className="w-full pl-3 pr-12 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#1B1C24] focus:outline-none focus:border-zinc-400 dark:focus:border-white/[0.2]"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-400 dark:text-[#52555E]">
-                    TZS
+                    USD
                   </span>
                 </div>
               </label>
@@ -470,7 +471,7 @@ export default function IntelligencePage() {
                     className="w-full pl-3 pr-12 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#1B1C24] focus:outline-none focus:border-zinc-400 dark:focus:border-white/[0.2]"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono text-zinc-400 dark:text-[#52555E]">
-                    TZS
+                    USD
                   </span>
                 </div>
               </label>
@@ -486,7 +487,7 @@ export default function IntelligencePage() {
                     Gross margin estimate
                   </p>
                   <p className="text-2xl font-semibold font-mono tabular-nums tracking-[-0.03em] text-zinc-900 dark:text-[#EDEDEF] mt-0.5">
-                    TSh {margin.toLocaleString("en-US")}
+                    ${margin.toLocaleString("en-US")}
                   </p>
                 </div>
                 <span
@@ -510,8 +511,8 @@ export default function IntelligencePage() {
                 <span className="text-zinc-400 dark:text-[#52555E] mr-2">
                   fx
                 </span>
-                ({numericYield.toLocaleString("en-US")} kg × TSh{" "}
-                {numericPrice.toLocaleString("en-US")}) − TSh{" "}
+                ({numericYield.toLocaleString("en-US")} kg × $
+                {numericPrice.toLocaleString("en-US")}) − $
                 {numericCost.toLocaleString("en-US")} ={" "}
                 <span
                   className={
@@ -520,7 +521,7 @@ export default function IntelligencePage() {
                       : "text-rose-600 dark:text-rose-400 font-semibold"
                   }
                 >
-                  TSh {margin.toLocaleString("en-US")}
+                  ${margin.toLocaleString("en-US")}
                 </span>
               </div>
 
@@ -530,7 +531,7 @@ export default function IntelligencePage() {
                     Estimated sales revenue
                   </span>
                   <strong className="font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
-                    TSh {revenue.toLocaleString("en-US")}
+                    ${revenue.toLocaleString("en-US")}
                   </strong>
                 </div>
                 <div className="py-2 flex justify-between">
@@ -538,7 +539,7 @@ export default function IntelligencePage() {
                     Production costs
                   </span>
                   <strong className="font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
-                    TSh {numericCost.toLocaleString("en-US")}
+                    ${numericCost.toLocaleString("en-US")}
                   </strong>
                 </div>
                 <div className="py-2 flex justify-between">
@@ -546,9 +547,9 @@ export default function IntelligencePage() {
                     Revenue per acre
                   </span>
                   <strong className="font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
-                    TSh{" "}
+                    $
                     {revPerAcre.toLocaleString("en-US", {
-                      maximumFractionDigits: 0,
+                      maximumFractionDigits: 2,
                     })}
                   </strong>
                 </div>

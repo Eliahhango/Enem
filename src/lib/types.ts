@@ -90,6 +90,27 @@ export interface TelegramChat {
   messages: TelegramMessage[];
 }
 
+export type SocialPostKind = "post" | "reel";
+
+export interface SocialComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface SocialPost {
+  id: string;
+  author: string;
+  authorHandle: string;
+  kind: SocialPostKind;
+  caption: string;
+  attachment: OnaAttachment | null;
+  likes: number;
+  comments: SocialComment[];
+  createdAt: string;
+}
+
 /* ---------------- MARKETPLACE (Apple.com style) ---------------- */
 export type MarketplaceCategory =
   | "Agriculture"
@@ -99,7 +120,7 @@ export type MarketplaceCategory =
   | "Technology"
   | "Other";
 
-export type MarketplaceCurrency = "TZS" | "USD" | "KES" | "EUR";
+export type MarketplaceCurrency = "USD" | "EUR" | "TZS" | "KES";
 
 export interface OnaListing {
   id: string;
@@ -284,6 +305,7 @@ export interface OnaDatabase {
   events: OnaEvent[];
   projects: OnaStudioProject[];
   chats: TelegramChat[];
+  posts: SocialPost[];
   listings: OnaListing[];
   orders: OnaBagOrder[];
   researchNotes: ResearchNote[];

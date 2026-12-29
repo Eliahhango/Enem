@@ -12,7 +12,7 @@ const VALID_CATEGORIES: MarketplaceCategory[] = [
   "Other",
 ];
 
-const VALID_CURRENCIES: MarketplaceCurrency[] = ["TZS", "USD", "KES", "EUR"];
+const VALID_CURRENCIES: MarketplaceCurrency[] = ["USD", "EUR", "TZS", "KES"];
 
 export async function GET(req: NextRequest) {
   const { db, user } = await getSessionContext(req);
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       (body.description || "").trim().slice(0, 80),
     description: (body.description || "").trim().slice(0, 3000),
     price: Number(body.price) || 0,
-    currency: VALID_CURRENCIES.includes(body.currency) ? body.currency : "TZS",
+    currency: VALID_CURRENCIES.includes(body.currency) ? body.currency : "USD",
     category: VALID_CATEGORIES.includes(body.category)
       ? body.category
       : "Other",

@@ -4,15 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Select } from "@/components/ui/Select";
 import {
-  ArrowUpRight,
   Baby,
   Film,
+  Info,
   Loader2,
+  Play,
   Plus,
   Radio,
   RefreshCw,
   Trash2,
   Trophy,
+  X,
 } from "lucide-react";
 import {
   OnaStudioProject,
@@ -23,17 +25,19 @@ import {
 const STUDIO_CATEGORIES: {
   id: "All" | StudioCategory;
   label: string;
-  desc: string;
 }[] = [
-  { id: "All", label: "All Studios", desc: "All active productions" },
-  {
-    id: "Live Streaming",
-    label: "Live Streaming",
-    desc: "Real-time broadcasts & events",
-  },
-  { id: "Movies", label: "Movies", desc: "Feature films & documentaries" },
-  { id: "Sports", label: "Sports", desc: "Matchday coverage & highlights" },
-  { id: "Kids", label: "Kids", desc: "Family & educational series" },
+  { id: "All", label: "All Studios" },
+  { id: "Live Streaming", label: "Live Streaming" },
+  { id: "Movies", label: "Movies" },
+  { id: "Sports", label: "Sports" },
+  { id: "Kids", label: "Kids" },
+];
+
+const ORDERED_CATEGORIES: StudioCategory[] = [
+  "Live Streaming",
+  "Movies",
+  "Sports",
+  "Kids",
 ];
 
 const STATUSES: StudioStatus[] = [
@@ -43,18 +47,11 @@ const STATUSES: StudioStatus[] = [
   "Completed",
 ];
 
-const STATUS_DOT: Record<StudioStatus, string> = {
-  Planning: "bg-zinc-400",
-  "In progress": "bg-amber-400",
-  Review: "bg-indigo-400",
-  Completed: "bg-emerald-400",
-};
-
-const CATEGORY_DOT: Record<StudioCategory, string> = {
-  "Live Streaming": "bg-rose-400",
-  Movies: "bg-indigo-400",
-  Sports: "bg-emerald-400",
-  Kids: "bg-amber-400",
+const CATEGORY_GRADIENT: Record<StudioCategory, string> = {
+  "Live Streaming": "from-[#2a0a0d] via-[#18181b] to-[#111215]",
+  Movies: "from-[#18181b] via-[#111215] to-[#09090b]",
+  Sports: "from-[#092118] via-[#141519] to-[#111215]",
+  Kids: "from-[#241b09] via-[#141519] to-[#111215]",
 };
 
 function CategoryIcon({ category }: { category: StudioCategory }) {
@@ -65,9 +62,10 @@ function CategoryIcon({ category }: { category: StudioCategory }) {
 }
 
 export default function StudiosPage() {
-  const [activeCategory, setActiveCategory] = useState<
-    "All" | StudioCategory
-  >("All");
+  const [activeCategory, setActiveCategory] = useState<"All" | StudioCategory>(
+    "All"
+  );
+  const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [newCategory, setNewCategory] =
@@ -75,6 +73,7 @@ export default function StudiosPage() {
   const [durationOrSchedule, setDurationOrSchedule] = useState("");
 
   const [projects, setProjects] = useState<OnaStudioProject[]>([]);
+  const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -108,6 +107,15 @@ export default function StudiosPage() {
     [projects, activeCategory]
   );
 
+  const heroProject = useMemo(
+    () =>
+      filtered.find((p) => p.id === selectedHeroId) ||
+      filtered[0] ||
+      projects[0] ||
+      null,
+    [filtered, projects, selectedHeroId]
+  );
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || busy) return;
@@ -130,10 +138,9 @@ export default function StudiosPage() {
       setDescription("");
       setDurationOrSchedule("");
       setProjects(data.projects || []);
+      setShowCreate(false);
     } catch (err) {
-      setNote(
-        err instanceof Error ? err.message : "Could not create project."
-      );
+      setNote(err instanceof Error ? err.message : "Could not create project.");
     } finally {
       setBusy(false);
     }
@@ -141,319 +148,332 @@ export default function StudiosPage() {
 
   async function updateStatus(id: string, status: StudioStatus) {
     setUpdatingId(id);
+    setNote("");
     try {
       const res = await fetch("/api/studios", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(data.projects || []);
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update status.");
+      setProjects(data.projects || []);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : "Could not update status.");
     } finally {
       setUpdatingId(null);
     }
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this production? This cannot be undone.")) return;
+    setNote("");
     const res = await fetch(`/api/studios?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
-    if (res.ok) {
-      const data = await res.json();
-      setProjects(data.projects || []);
-    }
+    const data = await res.json();
+    if (res.ok) setProjects(data.projects || []);
   }
+
+  const visibleCategories =
+    activeCategory === "All" ? ORDERED_CATEGORIES : [activeCategory];
 
   return (
     <div className="space-y-7">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.06]">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
-            ENEM Studios
-          </h1>
-          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
-            Four dedicated production tracks: Live Streaming, Movies, Sports,
-            and Kids.
-          </p>
+      {/* Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="w-2 h-6 rounded-xs bg-[#E50914]" />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+              ENEM Studios
+            </h1>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Live Streaming · Movies · Sports · Kids
+            </p>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.09] bg-white dark:bg-[#121318] hover:bg-zinc-50 dark:hover:bg-[#191B22] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#8A8F98] ${
-              loading ? "animate-spin" : ""
-            }`}
-          />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-[#1E2028] cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            disabled={!signedIn}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Production</span>
+          </button>
+        </div>
       </div>
 
-      {/* 4 Main Studio Categories Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {(
-          ["Live Streaming", "Movies", "Sports", "Kids"] as StudioCategory[]
-        ).map((cat) => {
-          const count = projects.filter((p) => p.category === cat).length;
-          const isSelected = activeCategory === cat;
-          const meta = STUDIO_CATEGORIES.find((c) => c.id === cat)!;
+      {/* Netflix-Style Featured Hero Billboard */}
+      {heroProject ? (
+        <section
+          className={`relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br ${
+            CATEGORY_GRADIENT[heroProject.category]
+          } text-white p-7 sm:p-10 min-h-[260px] flex flex-col justify-end`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
+          />
+          <div className="relative max-w-2xl space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.12em]">
+              <span className="px-2 py-0.5 rounded bg-[#E50914] text-white font-semibold">
+                {heroProject.category}
+              </span>
+              <span className="text-zinc-300">
+                {heroProject.durationOrSchedule}
+              </span>
+              <span className="text-zinc-400">· {heroProject.status}</span>
+            </div>
+
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              {heroProject.title}
+            </h2>
+
+            {heroProject.description && (
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2">
+                {heroProject.description}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => updateStatus(heroProject.id, "In progress")}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-md bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>
+                  {heroProject.status === "In progress"
+                    ? "Now Playing / Live"
+                    : "Start Production"}
+                </span>
+              </button>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/15 backdrop-blur-sm text-white text-xs font-medium">
+                <Info className="w-3.5 h-3.5" />
+                <span>{heroProject.status}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-900 text-white p-8 sm:p-10 space-y-3">
+          <span className="inline-block px-2 py-0.5 rounded bg-[#E50914] text-[10px] font-mono uppercase tracking-wider font-semibold">
+            ENEM Studios
+          </span>
+          <h2 className="text-2xl font-bold">
+            Launch your first Live Stream, Movie, Sports, or Kids production
+          </h2>
+          <p className="text-xs text-zinc-300 max-w-xl">
+            Organize broadcasts, films, matchday highlights, and family series in Netflix-style category rows.
+          </p>
+        </section>
+      )}
+
+      {/* Category Filter Strip */}
+      <div className="flex flex-wrap items-center gap-2">
+        {STUDIO_CATEGORIES.map((cat) => {
+          const active = activeCategory === cat.id;
+          const count =
+            cat.id === "All"
+              ? projects.length
+              : projects.filter((p) => p.category === cat.id).length;
           return (
             <button
-              key={cat}
+              key={cat.id}
               type="button"
-              onClick={() =>
-                setActiveCategory(isSelected ? "All" : cat)
-              }
-              className={`text-left rounded-xl border p-4 transition-all cursor-pointer ${
-                isSelected
-                  ? "border-zinc-900 dark:border-white/30 bg-white dark:bg-[#171820] shadow-xs"
-                  : "border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:border-zinc-300 dark:hover:border-white/[0.14]"
+              onClick={() => setActiveCategory(cat.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? "bg-zinc-900 dark:bg-white text-white dark:text-[#111215]"
+                  : "border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#17181E] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#181920] flex items-center justify-center text-zinc-700 dark:text-zinc-200">
-                  <CategoryIcon category={cat} />
-                </div>
-                <span className="text-lg font-semibold font-mono tabular-nums text-zinc-900 dark:text-[#EDEDEF]">
-                  {count}
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[cat]}`}
-                  />
-                  <span className="text-[13px] font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                    {cat}
-                  </span>
-                </div>
-                <p className="text-[11px] text-zinc-500 dark:text-[#63666F] mt-0.5">
-                  {meta.desc}
-                </p>
-              </div>
+              {cat.label} ({count})
             </button>
           );
         })}
       </div>
 
-      {/* Category Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {STUDIO_CATEGORIES.map((c) => {
-            const active = activeCategory === c.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setActiveCategory(c.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#111113] dark:bg-[#EDEDEF] text-white dark:text-[#090A0D]"
-                    : "bg-white dark:bg-[#111216] border border-zinc-200 dark:border-white/[0.07] text-zinc-600 dark:text-[#8A8F98] hover:text-zinc-900 dark:hover:text-[#EDEDEF]"
-                }`}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-xs font-mono text-zinc-400 dark:text-[#63666F] tabular-nums">
-          {filtered.length} production{filtered.length === 1 ? "" : "s"}
-        </span>
-      </div>
+      {/* Collapsible Create Production Form */}
+      {showCreate && (
+        <div className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+              Create Studio Production
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-      {/* 2-Column Workspace Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: New Production Form */}
-        <section className="lg:col-span-5">
-          <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-5 space-y-4 sticky top-20">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-[#63666F]">
-                New studio production
-              </p>
-              <h2 className="text-[15px] font-semibold text-zinc-900 dark:text-[#EDEDEF] mt-1">
-                Launch a production
-              </h2>
-            </div>
-
-            <form onSubmit={create} className="space-y-3.5">
-              <label className="block">
-                <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
-                  Category
-                </span>
+          {!signedIn ? (
+            <p className="text-xs text-zinc-500">
+              Sign in from{" "}
+              <Link href="/account" className="underline">
+                Account
+              </Link>{" "}
+              to create productions.
+            </p>
+          ) : (
+            <form onSubmit={create} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Production title"
+                  className="px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-white"
+                />
                 <Select
+                  size="sm"
                   ariaLabel="Studio category"
                   value={newCategory}
                   onChange={(v) => setNewCategory(v as StudioCategory)}
                   options={["Live Streaming", "Movies", "Sports", "Kids"]}
                 />
-              </label>
-
-              <label className="block">
-                <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
-                  Production title
-                </span>
                 <input
-                  required
-                  maxLength={120}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Weekend Matchday Live"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#14161C] focus:outline-none"
-                />
-              </label>
-
-              <label className="block">
-                <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
-                  Schedule or Runtime
-                </span>
-                <input
-                  maxLength={60}
                   value={durationOrSchedule}
                   onChange={(e) => setDurationOrSchedule(e.target.value)}
-                  placeholder="e.g. Live · Sat 16:00 EAT or 90 min"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#14161C] focus:outline-none"
+                  placeholder="Schedule / Runtime (e.g. 1h 40m · 4K)"
+                  className="px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-white"
                 />
-              </label>
-
-              <label className="block">
-                <span className="block text-[11px] font-medium text-zinc-600 dark:text-[#8A8F98] mb-1.5">
-                  Description
-                </span>
-                <textarea
-                  rows={3}
-                  maxLength={3000}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Production notes, cast, broadcast format…"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:bg-white dark:focus:bg-[#14161C] focus:outline-none"
-                />
-              </label>
-
-              <button
-                type="submit"
-                disabled={busy || !signedIn || !title.trim()}
-                className="w-full py-2 px-4 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-[#090A0D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {busy ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Plus className="w-3.5 h-3.5" />
-                )}
-                <span>{busy ? "Creating…" : "Create production"}</span>
-              </button>
-            </form>
-
-            {!signedIn && !loading && (
-              <div className="rounded-lg border border-zinc-200/80 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0B0C0F] p-3 flex items-center justify-between gap-2 text-xs">
-                <span className="text-zinc-600 dark:text-[#8A8F98]">
-                  Sign in to manage productions.
-                </span>
-                <Link
-                  href="/account"
-                  className="inline-flex items-center gap-1 font-medium text-zinc-900 dark:text-[#EDEDEF] hover:underline shrink-0"
-                >
-                  Account <ArrowUpRight className="w-3 h-3" />
-                </Link>
               </div>
-            )}
-          </div>
-        </section>
-
-        {/* Right: Productions List */}
-        <section className="lg:col-span-7 space-y-3">
-          {note && (
-            <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-200">
-              {note}
-            </div>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Production synopsis or broadcast notes…"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-white"
+              />
+              {note && <p className="text-xs text-rose-500">{note}</p>}
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? "Creating…" : "Add to Studio"}
+                </button>
+              </div>
+            </form>
           )}
+        </div>
+      )}
 
-          {loading ? (
-            <div className="space-y-3">
-              {[1, 2].map((n) => (
-                <div
-                  key={n}
-                  className="h-28 rounded-xl border border-zinc-200/70 dark:border-white/[0.06] bg-white dark:bg-[#111216] animate-pulse"
-                />
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-300 dark:border-white/[0.12] bg-white/50 dark:bg-[#111216]/50 p-10 text-center space-y-1.5">
-              <p className="text-sm font-medium text-zinc-800 dark:text-[#EDEDEF]">
-                No productions in this category
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-[#63666F]">
-                Create one using the form or switch category filter.
-              </p>
-            </div>
-          ) : (
-            filtered.map((p) => (
-              <article
-                key={p.id}
-                className="group rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:border-zinc-300 dark:hover:border-white/[0.14] dark:hover:bg-[#15161C] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-5 transition-all space-y-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#181920] flex items-center justify-center text-zinc-500 dark:text-[#8A8F98] shrink-0 mt-0.5">
-                      <CategoryIcon category={p.category} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            CATEGORY_DOT[p.category]
-                          }`}
-                        />
-                        <span className="text-[11px] font-medium text-zinc-500 dark:text-[#8A8F98]">
-                          {p.category}
-                        </span>
-                        <span className="text-[11px] font-mono text-zinc-400 dark:text-[#52555E]">
-                          · {p.durationOrSchedule}
-                        </span>
-                      </div>
-                      <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-[#EDEDEF] truncate mt-0.5">
-                        {p.title}
-                      </h3>
-                    </div>
-                  </div>
+      {/* Netflix Horizontal Swimlanes per Category */}
+      {loading ? (
+        <div className="flex items-center gap-2 text-xs text-zinc-500 py-8">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>Loading studio catalog…</span>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {visibleCategories.map((cat) => {
+            const rowItems = filtered.filter((p) => p.category === cat);
+            if (rowItems.length === 0 && activeCategory === "All") return null;
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Select
-                      size="xs"
-                      ariaLabel={`Status for ${p.title}`}
-                      value={p.status}
-                      onChange={(v) => updateStatus(p.id, v as StudioStatus)}
-                      options={STATUSES}
-                      className="w-32"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => remove(p.id)}
-                      title="Delete production"
-                      aria-label={`Delete ${p.title}`}
-                      className="p-1.5 rounded-md text-zinc-400 dark:text-[#52555E] group-hover:text-zinc-600 dark:group-hover:text-[#8A8F98] hover:!text-rose-600 dark:hover:!text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+            return (
+              <section key={cat} className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <CategoryIcon category={cat} />
+                    <span>{cat}</span>
+                    <span className="text-xs font-mono text-zinc-400">
+                      ({rowItems.length})
+                    </span>
+                  </h3>
                 </div>
 
-                <p className="text-[13px] text-zinc-600 dark:text-[#8A8F98] leading-relaxed">
-                  {p.description || "No description added."}
-                </p>
-              </article>
-            ))
-          )}
-        </section>
-      </div>
+                {rowItems.length === 0 ? (
+                  <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] p-6 text-xs text-zinc-500">
+                    No productions in {cat} yet.
+                  </div>
+                ) : (
+                  <div className="flex gap-4 overflow-x-auto pb-2">
+                    {rowItems.map((p) => (
+                      <div
+                        key={p.id}
+                        className="w-[290px] sm:w-[320px] shrink-0 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] overflow-hidden hover:border-zinc-400 dark:hover:border-white/25 transition-all"
+                      >
+                        {/* 16:9 Poster Thumbnail */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedHeroId(p.id)}
+                          className={`w-full aspect-video relative p-4 flex flex-col justify-between text-left bg-gradient-to-br ${
+                            CATEGORY_GRADIENT[p.category]
+                          } text-white cursor-pointer group`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/50 backdrop-blur-xs">
+                              {p.durationOrSchedule}
+                            </span>
+                            {p.status === "In progress" && (
+                              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#E50914] text-white font-semibold">
+                                Live
+                              </span>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold leading-snug line-clamp-2 group-hover:underline">
+                              {p.title}
+                            </p>
+                          </div>
+                        </button>
+
+                        {/* Card Controls */}
+                        <div className="p-3.5 space-y-3">
+                          {p.description && (
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2">
+                              {p.description}
+                            </p>
+                          )}
+                          <div className="flex items-center justify-between gap-2">
+                            <Select
+                              size="xs"
+                              ariaLabel={`Status for ${p.title}`}
+                              value={p.status}
+                              onChange={(v) =>
+                                updateStatus(p.id, v as StudioStatus)
+                              }
+                              options={STATUSES}
+                              className="w-32"
+                            />
+                            <button
+                              type="button"
+                              disabled={updatingId === p.id}
+                              onClick={() => remove(p.id)}
+                              title="Delete production"
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
