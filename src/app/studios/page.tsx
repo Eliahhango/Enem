@@ -185,7 +185,7 @@ export default function StudiosPage() {
           <span className="w-2 h-6 rounded-xs bg-[#E50914]" />
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              ENEM Studios
+              Studios
             </h1>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Live Streaming · Movies · Sports · Kids
@@ -270,7 +270,7 @@ export default function StudiosPage() {
       ) : (
         <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-900 text-white p-8 sm:p-10 space-y-3">
           <span className="inline-block px-2 py-0.5 rounded bg-[#E50914] text-[10px] font-mono uppercase tracking-wider font-semibold">
-            ENEM Studios
+            Studios
           </span>
           <h2 className="text-2xl font-bold">
             Launch your first Live Stream, Movie, Sports, or Kids production
