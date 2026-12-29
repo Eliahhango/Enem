@@ -51,7 +51,7 @@ export default function LoginPage() {
       }
       const params = new URLSearchParams(window.location.search);
       const next = params.get("next");
-      router.push(next && next.startsWith("/") ? next : "/dashboard");
+      router.push(next && next.startsWith("/") ? next : "/intelligence");
     } catch {
       setError("Network error while signing in.");
     } finally {

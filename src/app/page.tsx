@@ -6,19 +6,16 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
+  BookOpen,
   Clapperboard,
-  FileCheck2,
-  Lock,
   Menu,
-  Moon,
-  Repeat,
   ShieldCheck,
-  Sun,
+  Store,
+  Users,
   X,
 } from "lucide-react";
 
-type ModuleKey = "offers" | "milestones" | "pow" | "retainers" | "studios";
+type ModuleKey = "intelligence" | "studios" | "social" | "marketplace";
 
 interface EnemModule {
   key: ModuleKey;
@@ -36,121 +33,99 @@ interface EnemModule {
 
 const MODULES: EnemModule[] = [
   {
-    key: "offers",
-    label: "1-Link Offers",
-    icon: FileCheck2,
-    title: "Shareable 1-Link Service Offers",
+    key: "intelligence",
+    label: "Intelligence",
+    icon: BookOpen,
+    title: "Research Notes & Workspace Audits",
     summary:
-      "Publish fixed-scope packages with clear turnaround, revision limits, and zero-login client checkout.",
+      "Capture personal research notes, synthesize findings, and run live multi-step audits across your workspace.",
     capabilities: [
-      "Clean /offer/@handle/slug checkout link",
-      "Transparent protection fee split (client, creator, or 50/50)",
-      "Scope checklist and verified PoW social proof inline",
+      "Account-scoped research notes store",
+      "Live 4-step workspace audit agent",
+      "Keyboard command jump (⌘K) across routes",
     ],
-    route: "/offers",
-    previewBadge: "Zero-Login Checkout",
-    previewRoute: "/offer/@handle/mvp-build",
+    route: "/intelligence",
+    previewBadge: "Research & Audits",
+    previewRoute: "/intelligence",
     previewMetrics: [
-      { label: "Fee Cap", value: "$75 Max" },
-      { label: "Client Login", value: "None" },
-      { label: "Time to Fund", value: "< 90s" },
+      { label: "Audit", value: "4-Step" },
+      { label: "Notes", value: "Per-User" },
+      { label: "Jump", value: "⌘K" },
     ],
-    previewFooter: "1-Link Storefront · Scope Snapshot · Instant Contract",
-  },
-  {
-    key: "milestones",
-    label: "Milestones",
-    icon: Lock,
-    title: "Held-Funds Milestone Protection",
-    summary:
-      "Every funded milestone is recorded in a strictly balanced double-entry ledger until delivery approval.",
-    capabilities: [
-      "SUM(debits) === SUM(credits) enforced on every transaction",
-      "SHA-256 hashed delivery bundles with revision tracking",
-      "7-day auto-release countdown & structured dispute freeze",
-    ],
-    route: "/offers",
-    previewBadge: "Double-Entry Ledger",
-    previewRoute: "/c/tok_milestone",
-    previewMetrics: [
-      { label: "Ledger", value: "Balanced" },
-      { label: "Auto-Release", value: "7 Days" },
-      { label: "Integrity", value: "Idempotent" },
-    ],
-    previewFooter: "Held Liability · SHA-256 Delivery · Approved Release",
-  },
-  {
-    key: "pow",
-    label: "Proof of Work",
-    icon: BadgeCheck,
-    title: "Cryptographic Ed25519 PoW Cards",
-    summary:
-      "Approved milestones automatically mint tamper-proof Proof-of-Work certificates verifiable by any client.",
-    capabilities: [
-      "Ed25519 signed canonical JSON payload (POW-YYYY-XXXXXX)",
-      "3-tier privacy: Public Full, NDA Redacted, or Private Token",
-      "Embeddable Markdown verification badge for GitHub & LinkedIn",
-    ],
-    route: "/portfolio",
-    previewBadge: "Ed25519 Verified",
-    previewRoute: "/verify/POW-2026",
-    previewMetrics: [
-      { label: "Signature", value: "Ed25519" },
-      { label: "Privacy", value: "3 Tiers" },
-      { label: "Verify", value: "Public API" },
-    ],
-    previewFooter: "SHA-256 Digest · Ed25519 Key · NDA-Safe Verification",
-  },
-  {
-    key: "retainers",
-    label: "Retainers",
-    icon: Repeat,
-    title: "1-Click Repeat Client Retainers",
-    summary:
-      "Convert completed milestones into monthly or biweekly retainers with automatic loyalty fee drops.",
-    capabilities: [
-      "Monthly and biweekly recurring billing cycles",
-      "Protection fee drops from 3.5% to 1.5% on cycle #3+",
-      "Automated balanced ledger postings per billing cycle",
-    ],
-    route: "/retainers",
-    previewBadge: "Loyalty Fee Drop",
-    previewRoute: "/retainers",
-    previewMetrics: [
-      { label: "Starter Fee", value: "3.5%" },
-      { label: "Cycle 3+ Fee", value: "1.5%" },
-      { label: "Cadence", value: "Biweekly/Mo" },
-    ],
-    previewFooter: "Recurring Retainers · Loyalty Rate · Zero Leakage",
+    previewFooter: "Research Notes · Workspace Agent · Command Palette",
   },
   {
     key: "studios",
-    label: "Studios & Events",
+    label: "Studios",
     icon: Clapperboard,
-    title: "Independent Events, Studios, Social & Store",
+    title: "Four-Format Production Pipeline",
     summary:
-      "Run per-user events, 4-category media studios, Telegram-style channels, and digital storefronts together.",
+      "Organize, filter, and advance productions across Live Streaming, Movies, Sports, and Kids.",
     capabilities: [
-      "Per-user isolated events monitor (Scheduled, Live, Paused, Completed)",
-      "4 studio categories: Live Streaming, Movies, Sports, Kids",
-      "Channels, Groups, Communities & Apple-style Marketplace",
+      "Dedicated category filtering across 4 media formats",
+      "Inline stage updates from Planning to Completed",
+      "Schedule and master runtime metadata per project",
     ],
-    route: "/dashboard",
-    previewBadge: "Multi-User Workspace",
-    previewRoute: "/dashboard",
+    route: "/studios",
+    previewBadge: "4 Studio Categories",
+    previewRoute: "/studios",
     previewMetrics: [
-      { label: "Isolation", value: "Per-User" },
-      { label: "Studios", value: "4 Formats" },
-      { label: "Auth", value: "Supabase SSR" },
+      { label: "Categories", value: "4" },
+      { label: "Stages", value: "4" },
+      { label: "Format", value: "Live & VOD" },
     ],
-    previewFooter: "Events Monitor · Studios · Social · Marketplace",
+    previewFooter: "Live Streaming · Movies · Sports · Kids",
+  },
+  {
+    key: "social",
+    label: "Social",
+    icon: Users,
+    title: "Channels, Groups, Communities & Direct Chat",
+    summary:
+      "Two-pane messaging workspace with search, unread counters, pinned announcements, reactions, and file sharing.",
+    capabilities: [
+      "Direct chats, Groups, Channels, and Communities",
+      "Real media & document uploads in conversation",
+      "Pin important updates and react inline",
+    ],
+    route: "/social",
+    previewBadge: "Channels & Communities",
+    previewRoute: "/social",
+    previewMetrics: [
+      { label: "Modes", value: "4" },
+      { label: "Media", value: "Uploads" },
+      { label: "Controls", value: "Pin & React" },
+    ],
+    previewFooter: "Direct · Groups · Channels · Communities",
+  },
+  {
+    key: "marketplace",
+    label: "Marketplace",
+    icon: Store,
+    title: "Curated Storefront & Bag Checkout",
+    summary:
+      "Discover digital products, services, and playbooks with spec drawers, multi-currency pricing, and Bag checkout.",
+    capabilities: [
+      "Category shelf and spotlight product discovery",
+      "Slide-over Product Detail and Shopping Bag drawers",
+      "Self-serve offer publishing for creators",
+    ],
+    route: "/marketplace",
+    previewBadge: "Storefront & Bag",
+    previewRoute: "/marketplace",
+    previewMetrics: [
+      { label: "Currencies", value: "4" },
+      { label: "Checkout", value: "Bag Drawer" },
+      { label: "Publishing", value: "Self-Serve" },
+    ],
+    previewFooter: "Product Spotlight · Spec Drawer · Bag Checkout",
   },
 ];
 
 export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [activeKey, setActiveKey] = useState<ModuleKey>("offers");
+  const [activeKey, setActiveKey] = useState<ModuleKey>("intelligence");
   const [signedInUser, setSignedInUser] = useState<string | null>(null);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -229,10 +204,10 @@ export default function LandingPage() {
 
             {signedInUser ? (
               <Link
-                href="/dashboard"
+                href="/intelligence"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-[#111215] px-4 py-2 text-[13px] font-medium hover:opacity-90 transition-opacity"
               >
-                <span>Open Dashboard</span>
+                <span>Open Workspace</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
@@ -336,10 +311,10 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {signedInUser ? (
                 <Link
-                  href="/dashboard"
+                  href="/intelligence"
                   className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-[#111215] px-5 py-3 text-sm font-medium hover:opacity-90 transition-opacity"
                 >
-                  <span>Continue to Dashboard</span>
+                  <span>Continue to Workspace</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               ) : (
@@ -363,7 +338,7 @@ export default function LandingPage() {
           </div>
 
           {/* Bottom Module Quick-Select Bar */}
-          <div className="relative grid grid-cols-2 sm:grid-cols-5 gap-2 pt-4 border-t border-zinc-300/60 dark:border-white/10">
+          <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-zinc-300/60 dark:border-white/10">
             {MODULES.map((m) => {
               const Icon = m.icon;
               const isSelected = m.key === activeKey;
@@ -583,10 +558,10 @@ export default function LandingPage() {
               <span>System Status</span>
             </Link>
             <Link
-              href={signedInUser ? "/dashboard" : "/signup"}
+              href={signedInUser ? "/intelligence" : "/signup"}
               className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-[#111215] px-5 py-2.5 text-xs font-medium hover:opacity-90 transition-opacity"
             >
-              <span>{signedInUser ? "Open Dashboard" : "Get started"}</span>
+              <span>{signedInUser ? "Open Workspace" : "Get started"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

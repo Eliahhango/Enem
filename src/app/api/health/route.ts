@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import { getOrCreatePowKeys } from "@/lib/pow";
 import { readOnaDb } from "@/lib/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export async function GET() {
   const started = Date.now();
   const db = readOnaDb();
-  const powKeys = getOrCreatePowKeys();
   const latencyMs = Math.max(1, Date.now() - started);
   const authMode = isSupabaseConfigured() ? "Supabase SSR" : "Local Scrypt";
 
@@ -16,10 +14,10 @@ export async function GET() {
     latencyMs,
     architecture: {
       authProvider: authMode,
-      signingKeyId: powKeys.keyId,
-      ledgerInvariant: "Balanced",
-      protectionFeeCap: "$75 / 3.5%",
-      loyaltyRate: "1.5% @ Cycle 3+",
+      studios: "4 Categories",
+      social: "Channels & Groups",
+      marketplace: "Store & Bag",
+      intelligence: "Research & Audit",
     },
     services: [
       {
@@ -35,22 +33,16 @@ export async function GET() {
         detail: `${authMode} · HTTP-only session cookies`,
       },
       {
-        id: "milestone-ledger",
-        name: "Double-Entry Milestone Ledger",
+        id: "intelligence-engine",
+        name: "ENEM Intelligence & Notes",
         status: "operational",
-        detail: `${db.ledgerTransactions.length} balanced transactions recorded`,
-      },
-      {
-        id: "pow-engine",
-        name: "Ed25519 Proof-of-Work Engine",
-        status: "operational",
-        detail: `Signing key ${powKeys.keyId} active`,
+        detail: `${db.researchNotes.length} saved research notes`,
       },
       {
         id: "studios-pipeline",
-        name: "ENEM Studios & Events Engine",
+        name: "ENEM Studios Pipeline",
         status: "operational",
-        detail: "Live Streaming, Movies, Sports, Kids & User Events",
+        detail: "Live Streaming, Movies, Sports, Kids",
       },
       {
         id: "social-marketplace",

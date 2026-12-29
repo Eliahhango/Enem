@@ -23,10 +23,10 @@ interface HealthPayload {
   latencyMs: number;
   architecture: {
     authProvider: string;
-    signingKeyId: string;
-    ledgerInvariant: string;
-    protectionFeeCap: string;
-    loyaltyRate: string;
+    studios: string;
+    social: string;
+    marketplace: string;
+    intelligence: string;
   };
   services: HealthService[];
 }
@@ -127,10 +127,10 @@ export default function StatusPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[
               { label: "Auth Mode", value: health.architecture.authProvider },
-              { label: "PoW Key", value: health.architecture.signingKeyId },
-              { label: "Ledger", value: health.architecture.ledgerInvariant },
-              { label: "Fee Cap", value: health.architecture.protectionFeeCap },
-              { label: "Loyalty", value: health.architecture.loyaltyRate },
+              { label: "Intelligence", value: health.architecture.intelligence },
+              { label: "Studios", value: health.architecture.studios },
+              { label: "Social", value: health.architecture.social },
+              { label: "Marketplace", value: health.architecture.marketplace },
             ].map((m) => (
               <div
                 key={m.label}

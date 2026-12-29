@@ -88,7 +88,7 @@ export default function SignupPage() {
         );
         return;
       }
-      router.push("/dashboard");
+      router.push("/intelligence");
     } catch {
       setError("Network error while creating account.");
     } finally {

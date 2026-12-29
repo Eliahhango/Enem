@@ -27,11 +27,11 @@ export default function NotFound() {
             <span>Landing Page</span>
           </Link>
           <Link
-            href="/dashboard"
+            href="/intelligence"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-[#313131] bg-white dark:bg-[#121212] px-4 py-2 text-xs font-medium text-zinc-800 dark:text-white/85 hover:bg-zinc-100 dark:hover:bg-[#242424] transition-colors"
           >
             <Compass className="w-3.5 h-3.5" />
-            <span>Dashboard</span>
+            <span>Workspace</span>
           </Link>
         </div>
 

@@ -8,7 +8,7 @@ import {
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
-  const next = req.nextUrl.searchParams.get("next") || "/dashboard";
+  const next = req.nextUrl.searchParams.get("next") || "/intelligence";
 
   if (code && isSupabaseConfigured()) {
     const cookieBuffer: BufferedCookie[] = [];
