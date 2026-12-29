@@ -79,7 +79,7 @@ export default function VerifyPoWPage() {
       <header className="border-b border-zinc-200 dark:border-white/[0.08] px-6 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <Link href="/" className="font-semibold text-sm">
-            ONA · Verification Ledger
+            ENEM · Verification Ledger
           </Link>
           <button
             type="button"
@@ -101,7 +101,7 @@ export default function VerifyPoWPage() {
           <div className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] p-8 text-center space-y-3">
             <p className="text-sm font-medium">{error || "Record not found."}</p>
             <Link href="/" className="text-xs underline text-zinc-500">
-              Back to ONA
+              Back to ENEM
             </Link>
           </div>
         ) : (

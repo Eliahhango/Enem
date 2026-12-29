@@ -102,7 +102,7 @@ export default function PublicOfferPage() {
           {error || "Offer not found."}
         </p>
         <Link href="/" className="text-xs underline text-zinc-500">
-          Back to ONA
+          Back to ENEM
         </Link>
       </div>
     );
@@ -122,7 +122,7 @@ export default function PublicOfferPage() {
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/" className="font-semibold text-sm text-zinc-900 dark:text-white">
-              ONA
+              ENEM
             </Link>
             <span className="text-zinc-300 dark:text-zinc-700">/</span>
             <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">

@@ -38,7 +38,7 @@ export async function GET() {
       },
       {
         id: "studios-pipeline",
-        name: "ONA Studios Pipeline",
+        name: "ENEM Studios Pipeline",
         status: "operational",
         detail: "Live Streaming, Movies, Sports, Kids",
       },
@@ -50,7 +50,7 @@ export async function GET() {
       },
       {
         id: "marketplace-store",
-        name: "ONA Marketplace & Checkout",
+        name: "ENEM Marketplace & Checkout",
         status: "operational",
         detail: `${db.listings.filter((l) => l.active).length} active listings`,
       },

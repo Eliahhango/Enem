@@ -109,7 +109,7 @@ export default function ClientContractWorkspacePage() {
       <div className="min-h-screen bg-white dark:bg-[#111215] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <p className="text-sm text-zinc-900 dark:text-white">{error || "Contract not found."}</p>
         <Link href="/" className="text-xs underline text-zinc-500">
-          Back to ONA
+          Back to ENEM
         </Link>
       </div>
     );
@@ -128,7 +128,7 @@ export default function ClientContractWorkspacePage() {
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/" className="font-semibold text-sm">
-              ONA
+              ENEM
             </Link>
             <span className="text-[11px] font-mono text-zinc-500">
               {contract.contractCode}

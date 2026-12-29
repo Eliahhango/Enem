@@ -83,7 +83,7 @@ export default function StatusPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to ONA</span>
+            <span>Back to ENEM</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -115,7 +115,7 @@ export default function StatusPage() {
         <div className="space-y-4">
           <div className="space-y-1">
             <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500 dark:text-white/50">
-              ONA Reliability Monitor
+              ENEM Reliability Monitor
             </p>
             <h1 className="text-3xl font-normal tracking-tight text-zinc-900 dark:text-white/95">
               System Status

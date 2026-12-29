@@ -14,9 +14,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ONA — Connected Digital Ecosystem",
+  title: "ENEM — Proof-of-Work & Milestone Protection",
   description:
-    "Unified workspace for knowledge, community, creative production, and commerce.",
+    "Unified workspace for 1-link offers, protected milestones, cryptographic Proof-of-Work, studios, social, and commerce.",
 };
 
 export default function RootLayout({

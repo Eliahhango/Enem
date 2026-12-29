@@ -159,11 +159,11 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
           >
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-[#111113] dark:bg-white text-white dark:text-[#111113] flex items-center justify-center text-xs font-bold tracking-tight">
-                O
+                E
               </div>
               <div>
                 <span className="font-semibold text-sm text-zinc-900 dark:text-white tracking-tight block leading-none">
-                  ONA
+                  ENEM
                 </span>
                 <span className="text-[10px] text-zinc-500 font-mono">
                   v2.0 workspace
@@ -283,10 +283,10 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
         <header className="h-13 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/90 dark:bg-[#14151B]/90 backdrop-blur-md px-4 sm:px-7 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="md:hidden font-bold text-zinc-900 dark:text-white">
-              ONA
+              ENEM
             </span>
             <span className="text-zinc-400 dark:text-zinc-500 hidden md:inline">
-              ONA
+              ENEM
             </span>
             <span className="text-zinc-300 dark:text-zinc-700 hidden md:inline">
               /

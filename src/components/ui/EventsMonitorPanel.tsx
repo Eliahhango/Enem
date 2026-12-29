@@ -178,7 +178,7 @@ export function EventsMonitorPanel({ events, onEventsChange }: Props) {
               type="text"
               value={locationOrStream}
               onChange={(e) => setLocationOrStream(e.target.value)}
-              placeholder="Stream / Location (e.g. ONA Studio A)"
+              placeholder="Stream / Location (e.g. ENEM Studio A)"
               className="px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
             />
             <input

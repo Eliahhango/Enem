@@ -295,7 +295,7 @@ export default function OverviewPage() {
 
   const modules = [
     {
-      name: "ONA Intelligence",
+      name: "ENEM Intelligence",
       desc: "Learning playbooks, research notes & gross-margin calculator.",
       href: "/intelligence",
       Icon: BookOpen,
@@ -303,7 +303,7 @@ export default function OverviewPage() {
       accent: "bg-indigo-400",
     },
     {
-      name: "ONA Studios",
+      name: "ENEM Studios",
       desc: "Plan creative productions and track delivery milestones.",
       href: "/studios",
       Icon: Clapperboard,
@@ -311,7 +311,7 @@ export default function OverviewPage() {
       accent: "bg-amber-400",
     },
     {
-      name: "ONA Social",
+      name: "ENEM Social",
       desc: "Channels, groups, communities, and direct messaging.",
       href: "/social",
       Icon: Users,
@@ -319,7 +319,7 @@ export default function OverviewPage() {
       accent: "bg-zinc-400",
     },
     {
-      name: "ONA Marketplace",
+      name: "ENEM Marketplace",
       desc: "Browse agricultural, digital, and creative offers.",
       href: "/marketplace",
       Icon: Store,
@@ -559,7 +559,7 @@ export default function OverviewPage() {
               </p>
               <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-[#63666F]">
                 <Layers3 className="w-3.5 h-3.5" />
-                Unified ONA workspace
+                Unified ENEM workspace
               </span>
             </div>
 

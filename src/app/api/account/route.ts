@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
       displayName:
         (typeof displayName === "string" && displayName.trim()) ||
         normalizedEmail.split("@")[0] ||
-        "ONA Member",
+        "ENEM Member",
       email: normalizedEmail,
       passwordHash: hashPassword(password),
       role: (typeof role === "string" && role.trim()) || "Creator",

@@ -72,7 +72,7 @@ export default function LoginPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-white/55 hover:text-zinc-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to ONA</span>
+            <span>Back to ENEM</span>
           </Link>
 
           <button
@@ -93,10 +93,10 @@ export default function LoginPage() {
           <div className="space-y-2.5">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-md bg-zinc-900 dark:bg-white text-white dark:text-[#121212] flex items-center justify-center text-xs font-bold">
-                O
+                E
               </div>
               <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-white">
-                ONA.
+                ENEM
               </span>
             </div>
             <h1 className="text-3xl font-normal tracking-[-0.02em] text-zinc-900 dark:text-white/95 pt-2">
@@ -170,7 +170,7 @@ export default function LoginPage() {
 
           <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-between text-xs">
             <span className="text-zinc-500 dark:text-white/50">
-              New to ONA?
+              New to ENEM?
             </span>
             <Link
               href="/signup"
@@ -182,7 +182,7 @@ export default function LoginPage() {
         </main>
 
         <footer className="flex items-center justify-between text-[11px] text-zinc-400 dark:text-white/40">
-          <span>ONA Platform</span>
+          <span>ENEM Platform</span>
           <Link href="/status" className="hover:underline">
             System Status
           </Link>
@@ -193,12 +193,12 @@ export default function LoginPage() {
       <aside className="hidden lg:flex lg:col-span-6 relative overflow-hidden border-l border-zinc-200 dark:border-[#313131] bg-[#F4F4F5] dark:bg-[#191919]">
         <img
           src="/images/hero-landscape-light.jpg"
-          alt="ONA architectural landscape"
+          alt="ENEM architectural landscape"
           className="dark:hidden absolute inset-0 w-full h-full object-cover object-center"
         />
         <img
           src="/images/ona-showcase.jpg"
-          alt="ONA monochrome workspace architecture"
+          alt="ENEM monochrome workspace architecture"
           className="hidden dark:block absolute inset-0 w-full h-full object-cover object-center"
         />
         <div

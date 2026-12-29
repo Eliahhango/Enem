@@ -155,10 +155,10 @@ export default function LandingPage() {
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2.5 shrink-0">
               <div className="w-7 h-7 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-[#111215] flex items-center justify-center text-xs font-bold tracking-tight">
-                O
+                E
               </div>
               <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-white">
-                ONA
+                ENEM
               </span>
             </Link>
 
@@ -293,7 +293,7 @@ export default function LandingPage() {
           {/* Top Tag */}
           <div className="relative flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-300/80 dark:border-white/15 bg-white/80 dark:bg-[#18191E]/80 backdrop-blur-sm text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
-              ONA Multi-User Platform
+              ENEM Multi-User Platform
             </span>
           </div>
 
@@ -437,7 +437,7 @@ export default function LandingPage() {
             <div className="flex-1 min-h-[280px] sm:min-h-[340px] relative overflow-hidden">
               <img
                 src="/images/ona-showcase.jpg"
-                alt="ONA workspace architecture"
+                alt="ENEM workspace architecture"
                 className="w-full h-full object-cover invert brightness-105 contrast-90 dark:invert-0 dark:brightness-100 dark:contrast-100"
               />
             </div>
@@ -507,7 +507,7 @@ export default function LandingPage() {
         <div className="rounded-3xl border border-zinc-200 dark:border-white/[0.08] bg-[#FAFAFA] dark:bg-[#17181C] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-lg">
             <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-zinc-900 dark:text-white">
-              Ready to launch your own ONA workspace?
+              Ready to launch your own ENEM workspace?
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Create your account or inspect live platform reliability before getting started.
@@ -532,14 +532,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Clean ONA Footer */}
+      {/* Clean ENEM Footer */}
       <footer className="border-t border-zinc-200 dark:border-white/[0.08] py-10 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="flex items-center gap-2.5">
             <div className="w-6 h-6 rounded-md bg-zinc-900 dark:bg-white text-white dark:text-[#111215] flex items-center justify-center text-[10px] font-bold">
-              O
+              E
             </div>
-            <span className="font-medium text-zinc-900 dark:text-white">ONA</span>
+            <span className="font-medium text-zinc-900 dark:text-white">ENEM</span>
             <span>· © {new Date().getFullYear()}</span>
           </div>
 

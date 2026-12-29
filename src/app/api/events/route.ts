@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     locationOrStream:
       (typeof body.locationOrStream === "string" &&
         body.locationOrStream.trim()) ||
-      "ONA Workspace",
+      "ENEM Workspace",
     attendeesCount: Number(body.attendeesCount) > 0 ? Number(body.attendeesCount) : 0,
     createdAt: new Date().toISOString(),
   };

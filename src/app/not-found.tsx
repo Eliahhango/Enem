@@ -14,7 +14,7 @@ export default function NotFound() {
             Page not found
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-white/60 leading-relaxed">
-            The route you requested does not exist or may have moved within the ONA workspace.
+            The route you requested does not exist or may have moved within the ENEM workspace.
           </p>
         </div>
 

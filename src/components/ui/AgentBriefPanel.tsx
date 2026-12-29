@@ -46,8 +46,8 @@ export function AgentBriefPanel({
     setRunning(true);
     setSnapshot(null);
     const initialSteps: AgentStep[] = [
-      { id: "s1", label: "Checking ONA Account session", status: "running" },
-      { id: "s2", label: "Inspecting ONA Studios projects", status: "pending" },
+      { id: "s1", label: "Checking ENEM Account session", status: "running" },
+      { id: "s2", label: "Inspecting ENEM Studios projects", status: "pending" },
       { id: "s3", label: "Scanning Social feed & Marketplace", status: "pending" },
       { id: "s4", label: "Reading Intelligence research notes", status: "pending" },
     ];
@@ -139,7 +139,7 @@ export function AgentBriefPanel({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                ONA Workspace Agent
+                ENEM Workspace Agent
               </h3>
               <p className="text-[11px] text-zinc-500 dark:text-[#8A8F98]">
                 Live telemetry across your 4 modules

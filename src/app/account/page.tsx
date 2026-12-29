@@ -66,9 +66,9 @@ export default function AccountPage() {
   return (
     <div className="space-y-6">
       <SectionHeader
-        eyebrow="YOUR ONA IDENTITY"
+        eyebrow="YOUR ENEM IDENTITY"
         title="Account"
-        subtitle="Use one account to access your connected ONA modules."
+        subtitle="Use one account to access your connected ENEM modules."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -106,7 +106,7 @@ export default function AccountPage() {
             <div className="space-y-4">
               <div>
                 <h2 className="text-lg font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                  Join ONA or sign in.
+                  Join ENEM or sign in.
                 </h2>
                 <p className="text-xs text-zinc-500 dark:text-[#8A8F98] mt-1 leading-relaxed">
                   Create your account to publish posts, manage projects and list

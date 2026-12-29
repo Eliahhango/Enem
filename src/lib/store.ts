@@ -86,22 +86,22 @@ export function getDefaultOnaDb(): OnaDatabase {
   return {
     user: {
       id: "usr_ona_01",
-      displayName: "ONA Member",
+      displayName: "ENEM Member",
       email: "member@ona.world",
       signedIn: false,
       role: "Creator",
-      handle: "ona_member",
+      handle: "enem_member",
       trustTier: "tier_1_verified",
       kycStatus: "verified",
     },
     accounts: [
       {
         id: "usr_ona_01",
-        displayName: "ONA Member",
+        displayName: "ENEM Member",
         email: "member@ona.world",
         passwordHash: defaultHash,
         role: "Creator",
-        handle: "ona_member",
+        handle: "enem_member",
         headline: "Full-Stack Builder & Media Producer",
         trustTier: "tier_1_verified",
         kycStatus: "verified",
@@ -119,14 +119,14 @@ export function getDefaultOnaDb(): OnaDatabase {
         category: "Broadcast",
         status: "Live",
         scheduledFor: "Today · 19:00 EAT",
-        locationOrStream: "ONA Studio A · Channel #live",
+        locationOrStream: "ENEM Studio A · Channel #live",
         attendeesCount: 412,
         createdAt: new Date(Date.now() - 86400 * 1000 * 2).toISOString(),
       },
       {
         id: "evt_02",
         userId: "usr_ona_01",
-        title: "ONA Marketplace Partner Briefing",
+        title: "ENEM Marketplace Partner Briefing",
         description:
           "Onboarding session for digital product creators and regional commerce partners.",
         category: "Launch",
@@ -196,19 +196,19 @@ export function getDefaultOnaDb(): OnaDatabase {
     chats: [
       {
         id: "chat_ona_official",
-        name: "ONA Announcements",
-        handle: "@ona_official",
+        name: "ENEM Announcements",
+        handle: "@enem_official",
         type: "channel",
         membersCount: 1420,
-        description: "Official ONA platform updates, Studio premieres, and Marketplace drops.",
-        pinnedText: "Welcome to ONA — use Channels for broadcasts, Groups for teams, and Communities for topic hubs.",
+        description: "Official ENEM platform updates, Studio premieres, and Marketplace drops.",
+        pinnedText: "Welcome to ENEM — use Channels for broadcasts, Groups for teams, and Communities for topic hubs.",
         unread: 1,
         messages: [
           {
             id: "msg_1",
-            sender: "ONA Announcements",
+            sender: "ENEM Announcements",
             isMe: false,
-            text: "New in ONA Studios: Live Streaming, Movies, Sports, and Kids production pipelines are now live.",
+            text: "New in ENEM Studios: Live Streaming, Movies, Sports, and Kids production pipelines are now live.",
             attachment: null,
             reactions: 18,
             createdAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
@@ -236,7 +236,7 @@ export function getDefaultOnaDb(): OnaDatabase {
           },
           {
             id: "msg_3",
-            sender: "ONA Member",
+            sender: "ENEM Member",
             isMe: true,
             text: "Looking great — let's lock audio mix by 17:00 EAT.",
             attachment: null,
@@ -291,7 +291,7 @@ export function getDefaultOnaDb(): OnaDatabase {
     listings: [
       {
         id: "mkt_01",
-        title: "ONA Studio Pro Suite",
+        title: "ENEM Studio Pro Suite",
         tagline: "End-to-end production & live broadcast toolkit.",
         description:
           "Complete production templates, broadcast overlays, and cloud workflow blueprints for modern media teams.",
@@ -352,8 +352,8 @@ export function getDefaultOnaDb(): OnaDatabase {
       {
         id: "off_01",
         creatorId: "usr_ona_01",
-        creatorHandle: "ona_member",
-        creatorName: "ONA Member",
+        creatorHandle: "enem_member",
+        creatorName: "ENEM Member",
         slug: "saas-landing-mvp",
         title: "High-Converting SaaS Landing Page (Next.js)",
         summary:
@@ -379,8 +379,8 @@ export function getDefaultOnaDb(): OnaDatabase {
         contractCode: "ENEM-2026-004192",
         offeringId: "off_01",
         creatorId: "usr_ona_01",
-        creatorHandle: "ona_member",
-        creatorName: "ONA Member",
+        creatorHandle: "enem_member",
+        creatorName: "ENEM Member",
         clientEmail: "founder@acme-studio.io",
         clientCompany: "Acme Studio",
         title: "SaaS Landing Page & Checkout Flow",

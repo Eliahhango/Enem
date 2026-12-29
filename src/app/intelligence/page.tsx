@@ -171,7 +171,7 @@ export default function IntelligencePage() {
       <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.06]">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
-            ONA Intelligence
+            ENEM Intelligence
           </h1>
           <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
             Practical playbooks, agripreneur gross-margin modeling, and
