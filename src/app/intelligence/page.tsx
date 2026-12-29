@@ -5,9 +5,11 @@ import {
   BookOpen,
   Briefcase,
   Calculator,
+  Check,
   ClipboardList,
   FlaskConical,
   Search,
+  Sparkles,
   Sprout,
   Trash2,
 } from "lucide-react";
@@ -101,6 +103,7 @@ export default function IntelligencePage() {
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState<ResearchNote[]>([]);
   const [savingNote, setSavingNote] = useState(false);
+  const [copiedGuide, setCopiedGuide] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState("");
   const [analyzingAi, setAnalyzingAi] = useState(false);
 
@@ -195,24 +198,52 @@ export default function IntelligencePage() {
     if (data.notes) setSaved(data.notes);
   }
 
+  async function saveGuideToNotes() {
+    if (savingNote) return;
+    setSavingNote(true);
+    try {
+      const summary = `[${active.category}] ${active.title}\n${active.steps
+        .map((s, i) => `${i + 1}. ${s}`)
+        .join("\n")}`;
+      const res = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: summary }),
+      });
+      const data = await res.json();
+      if (data.notes) {
+        setSaved(data.notes);
+        setCopiedGuide(true);
+        setTimeout(() => setCopiedGuide(false), 2000);
+      }
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
   return (
-    <div className="space-y-7">
-      {/* Clean Single-Tier Header (matching Overview) */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.06]">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-zinc-200/80 dark:border-white/[0.07]">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#14151B] text-[11px] font-medium text-zinc-600 dark:text-[#9CA3AF]">
+            <Sparkles className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
+            <span>AI Research &amp; Planning Workspace</span>
+          </div>
+          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-zinc-900 dark:text-[#F4F4F5] leading-tight">
             Intelligence
           </h1>
-          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
-            Practical playbooks, agripreneur gross-margin modeling, and
-            workspace research notes.
+          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] max-w-2xl">
+            Structured playbooks, USD gross-margin modeling, and persistent workspace research notes.
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-[#8A8F98]">
-          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
-          <span>{RESOURCES.length} guides available</span>
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
+            <span>{RESOURCES.length} playbooks</span>
+          </span>
+        </div>
       </div>
 
       {/* Unified 3-Column Strip (Lore AI / Overview style) */}
@@ -286,6 +317,8 @@ export default function IntelligencePage() {
             <div className="relative min-w-[220px]">
               <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#52555E] absolute left-3 top-2.5" />
               <input
+                id="intelligence-search"
+                name="intelligence-search"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -395,33 +428,53 @@ export default function IntelligencePage() {
             <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-white/[0.06]">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
                   <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-500 dark:text-[#8A8F98]">
                     {active.category} guide
                   </span>
                 </div>
-                <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF] mt-1">
+                <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF] mt-1">
                   {active.title}
                 </h2>
                 <p className="text-xs text-zinc-500 dark:text-[#8A8F98] mt-1 leading-relaxed">
                   {active.desc}
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-zinc-400 dark:text-[#63666F] tabular-nums">
-                {active.steps.length} steps
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-md border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50 dark:bg-[#16171D] text-[11px] font-mono text-zinc-500 dark:text-[#8A8F98] tabular-nums">
+                  {active.steps.length} steps
+                </span>
+                <button
+                  type="button"
+                  onClick={saveGuideToNotes}
+                  disabled={savingNote}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#17181E] hover:bg-zinc-50 dark:hover:bg-[#1E2028] text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {copiedGuide ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-500" />
+                      <span>Saved to notes</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardList className="w-3 h-3" />
+                      <span>Save to notes</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             <ol className="space-y-2.5">
               {active.steps.map((s, idx) => (
                 <li
                   key={s}
-                  className="flex items-start gap-3 px-3.5 py-3 rounded-lg border border-zinc-100 dark:border-white/[0.05] bg-zinc-50/70 dark:bg-[#16171D] text-[13px] text-zinc-700 dark:text-[#D4D4D8]"
+                  className="flex items-start gap-3.5 px-4 py-3.5 rounded-xl border border-zinc-100 dark:border-white/[0.05] bg-zinc-50/70 dark:bg-[#16171D] text-[13px] text-zinc-700 dark:text-[#D4D4D8] hover:border-zinc-200 dark:hover:border-white/[0.1] transition-colors"
                 >
-                  <span className="font-mono text-[11px] font-semibold text-zinc-400 dark:text-[#63666F] tabular-nums pt-0.5 shrink-0">
+                  <span className="w-6 h-6 rounded-md bg-white dark:bg-[#1F212A] border border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-center font-mono text-[11px] font-semibold text-zinc-500 dark:text-[#9CA3AF] tabular-nums shrink-0">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
-                  <span className="leading-relaxed">{s}</span>
+                  <span className="leading-relaxed pt-0.5">{s}</span>
                 </li>
               ))}
             </ol>
@@ -450,6 +503,8 @@ export default function IntelligencePage() {
                 </span>
                 <div className="relative">
                   <input
+                    id="calc-area"
+                    name="calc-area"
                     type="number"
                     min="0"
                     value={area}
@@ -468,6 +523,8 @@ export default function IntelligencePage() {
                 </span>
                 <div className="relative">
                   <input
+                    id="calc-yield"
+                    name="calc-yield"
                     type="number"
                     min="0"
                     value={yieldKg}
@@ -486,6 +543,8 @@ export default function IntelligencePage() {
                 </span>
                 <div className="relative">
                   <input
+                    id="calc-price"
+                    name="calc-price"
                     type="number"
                     min="0"
                     step="0.01"
@@ -505,6 +564,8 @@ export default function IntelligencePage() {
                 </span>
                 <div className="relative">
                   <input
+                    id="calc-cost"
+                    name="calc-cost"
                     type="number"
                     min="0"
                     value={cost}
@@ -606,8 +667,9 @@ export default function IntelligencePage() {
                   type="button"
                   onClick={analyzeMarginWithAi}
                   disabled={analyzingAi}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2028] shrink-0 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2028] shrink-0 cursor-pointer disabled:opacity-50 transition-colors"
                 >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <span>{analyzingAi ? "Analyzing…" : "Analyze with AI"}</span>
                 </button>
               </div>
@@ -630,6 +692,8 @@ export default function IntelligencePage() {
         <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-5 space-y-4">
           <div className="space-y-2.5">
             <textarea
+              id="research-note-input"
+              name="research-note-input"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}

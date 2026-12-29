@@ -300,18 +300,21 @@ export default function SocialPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-zinc-200/80 dark:border-white/[0.06]">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.07]">
+        <div className="space-y-1">
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
             Social
           </h1>
-          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
-            Telegram-style messaging, channels, groups, posts, reels, feeds, and media sharing.
+          <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98]">
+            Messaging, channels, groups, posts, reels, and media sharing ·{" "}
+            <span className="font-mono text-zinc-600 dark:text-zinc-300">
+              {chats.length} spaces · {posts.length} posts
+            </span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] p-0.5">
+          <div className="inline-flex items-center rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-100/80 dark:bg-[#17181E] p-0.5">
             {(
               [
                 { id: "chats", label: "Chats & Channels" },
@@ -323,7 +326,7 @@ export default function SocialPage() {
                 key={v.id}
                 type="button"
                 onClick={() => setView(v.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
                   view === v.id
                     ? "bg-white dark:bg-[#23252E] text-zinc-900 dark:text-white shadow-xs"
                     : "text-zinc-500 dark:text-[#8A8F98] hover:text-zinc-900 dark:hover:text-white"
@@ -348,22 +351,24 @@ export default function SocialPage() {
 
       {/* Telegram-Style 2-Pane Messaging Shell */}
       {view === "chats" && (
-      <div className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] overflow-hidden flex h-[600px]">
+      <div className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111216] overflow-hidden flex h-[620px] shadow-xs">
         {/* Left Pane: Chats, Groups, Channels, Communities */}
         <aside
           className={`${
             mobileOpen ? "hidden md:flex" : "flex"
-          } w-full md:w-80 shrink-0 border-r border-zinc-200/80 dark:border-white/[0.06] flex-col`}
+          } w-full md:w-80 shrink-0 border-r border-zinc-200/80 dark:border-white/[0.06] flex-col bg-zinc-50/40 dark:bg-[#111216]`}
         >
           <div className="p-3 border-b border-zinc-200/80 dark:border-white/[0.06] space-y-2.5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#52555E] absolute left-3 top-2.5" />
               <input
+                id="social-chat-search"
+                name="social-chat-search"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search chats, channels, groups…"
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none focus:border-zinc-400 dark:focus:border-white/[0.2]"
               />
             </div>
 
@@ -616,6 +621,8 @@ export default function SocialPage() {
                       />
                     </label>
                     <input
+                      id="social-message-input"
+                      name="social-message-input"
                       type="text"
                       value={text}
                       onChange={(e) => setText(e.target.value)}
@@ -660,6 +667,8 @@ export default function SocialPage() {
               className="rounded-xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] p-5 space-y-3"
             >
               <textarea
+                id="social-post-caption"
+                name="social-post-caption"
                 rows={2}
                 value={postCaption}
                 onChange={(e) => setPostCaption(e.target.value)}
@@ -750,13 +759,18 @@ export default function SocialPage() {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold text-zinc-900 dark:text-white">
-                            {post.author}
-                          </p>
-                          <p className="text-[11px] font-mono text-zinc-500">
-                            {post.authorHandle}
-                          </p>
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-[#111113] dark:bg-[#1E2028] border border-zinc-200 dark:border-white/10 text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                            {post.author[0]?.toUpperCase() || "E"}
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                              {post.author}
+                            </p>
+                            <p className="text-[11px] font-mono text-zinc-500">
+                              {post.authorHandle}
+                            </p>
+                          </div>
                         </div>
                         {post.kind === "reel" && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-white/[0.08] text-[10px] font-mono text-zinc-700 dark:text-zinc-300">
@@ -838,6 +852,8 @@ export default function SocialPage() {
                           className="flex items-center gap-2"
                         >
                           <input
+                            id={`comment-${post.id}`}
+                            name={`comment-${post.id}`}
                             type="text"
                             value={commentInputs[post.id] || ""}
                             onChange={(e) =>
@@ -911,6 +927,8 @@ export default function SocialPage() {
                   Name
                 </span>
                 <input
+                  id="social-create-name"
+                  name="social-create-name"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -924,6 +942,8 @@ export default function SocialPage() {
                   Description
                 </span>
                 <textarea
+                  id="social-create-desc"
+                  name="social-create-desc"
                   rows={2}
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}

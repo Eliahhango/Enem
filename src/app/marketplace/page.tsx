@@ -276,11 +276,13 @@ export default function MarketplacePage() {
         <div className="relative min-w-[220px]">
           <Search className="w-3.5 h-3.5 text-zinc-400 dark:text-[#52555E] absolute left-3 top-2.5" />
           <input
+            id="store-search"
+            name="store-search"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Store…"
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none focus:border-zinc-400 dark:focus:border-white/[0.2]"
           />
         </div>
       </div>
@@ -294,31 +296,31 @@ export default function MarketplacePage() {
         </div>
       ) : (
         <>
-          <section className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] p-7 sm:p-10 text-center space-y-4">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-indigo-600 dark:text-indigo-400">
-              {featured.category}
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEF]">
+          <section className="relative overflow-hidden rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] bg-gradient-to-b from-white to-zinc-50/70 dark:from-[#14151B] dark:to-[#0E0F13] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] p-8 sm:p-12 text-center space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 text-[11px] font-semibold uppercase tracking-[0.1em] text-indigo-600 dark:text-indigo-400">
+              <span>{featured.category}</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-[#F4F4F5]">
               {featured.title}
             </h2>
-            <p className="text-sm sm:text-base text-zinc-500 dark:text-[#8A8F98] max-w-xl mx-auto">
+            <p className="text-sm sm:text-base text-zinc-500 dark:text-[#8A8F98] max-w-xl mx-auto leading-relaxed">
               {featured.tagline || featured.description}
             </p>
-            <p className="text-sm font-mono font-medium text-zinc-800 dark:text-zinc-200 tabular-nums">
+            <p className="text-sm font-mono font-semibold text-zinc-800 dark:text-zinc-200 tabular-nums">
               From {featured.currency} {Number(featured.price).toLocaleString()}
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setInspectItem(featured)}
-                className="px-4 py-2 rounded-full border border-zinc-300 dark:border-white/[0.15] hover:bg-zinc-50 dark:hover:bg-white/[0.06] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] cursor-pointer"
+                className="px-5 py-2 rounded-full border border-zinc-300 dark:border-white/[0.15] hover:bg-zinc-100 dark:hover:bg-white/[0.06] text-xs font-medium text-zinc-800 dark:text-[#EDEDEF] transition-colors cursor-pointer"
               >
                 Learn more
               </button>
               <button
                 type="button"
                 onClick={() => addToBag(featured)}
-                className="px-5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                className="px-6 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
               >
                 Buy
               </button>
@@ -331,7 +333,7 @@ export default function MarketplacePage() {
               {secondaryItems.map((item) => (
                 <article
                   key={item.id}
-                  className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:border-zinc-300 dark:hover:border-white/[0.15] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-6 flex flex-col justify-between space-y-5 transition-all"
+                  className="rounded-2xl border border-zinc-200/90 dark:border-white/[0.07] bg-white dark:bg-[#111216] hover:border-zinc-300 dark:hover:border-white/[0.16] hover:-translate-y-0.5 hover:shadow-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-6 flex flex-col justify-between space-y-5 transition-all"
                 >
                   <div className="space-y-2.5">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-[#63666F]">
@@ -593,6 +595,8 @@ export default function MarketplacePage() {
             <form onSubmit={publish} className="p-5 space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
+                  id="offer-title"
+                  name="offer-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -607,12 +611,16 @@ export default function MarketplacePage() {
                 />
               </div>
               <input
+                id="offer-tagline"
+                name="offer-tagline"
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="Short 1-line Apple-style tagline"
                 className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-[#EDEDEF]"
               />
               <textarea
+                id="offer-description"
+                name="offer-description"
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -621,6 +629,8 @@ export default function MarketplacePage() {
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
+                  id="offer-price"
+                  name="offer-price"
                   required
                   type="number"
                   min="0"

@@ -210,14 +210,14 @@ export default function StudiosPage() {
   return (
     <div className="space-y-7">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="w-2 h-6 rounded-xs bg-[#E50914]" />
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.07]">
+        <div className="flex items-center gap-3.5">
+          <div className="w-1.5 h-8 rounded-full bg-[#E50914]" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-white leading-tight">
               Studios
             </h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
               Live Streaming · Movies · Sports · Kids
             </p>
           </div>
@@ -228,7 +228,7 @@ export default function StudiosPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-[#1E2028] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-[#1E2028] transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
@@ -237,7 +237,7 @@ export default function StudiosPage() {
             type="button"
             onClick={() => setShowCreate((v) => !v)}
             disabled={!signedIn}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-40"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Production</span>
@@ -250,21 +250,24 @@ export default function StudiosPage() {
         <section
           className={`relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br ${
             CATEGORY_GRADIENT[heroProject.category]
-          } text-white p-7 sm:p-10 min-h-[260px] flex flex-col justify-end`}
+          } text-white p-7 sm:p-10 min-h-[280px] flex flex-col justify-end shadow-sm`}
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15"
           />
-          <div className="relative max-w-2xl space-y-3">
+          <div className="relative max-w-2xl space-y-3.5">
             <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.12em]">
-              <span className="px-2 py-0.5 rounded bg-[#E50914] text-white font-semibold">
-                {heroProject.category}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#E50914] text-white font-semibold">
+                <CategoryIcon category={heroProject.category} />
+                <span>{heroProject.category}</span>
               </span>
-              <span className="text-zinc-300">
-                {heroProject.durationOrSchedule}
-              </span>
-              <span className="text-zinc-400">· {heroProject.status}</span>
+              {heroProject.durationOrSchedule && (
+                <span className="px-2 py-0.5 rounded bg-white/10 text-zinc-200">
+                  {heroProject.durationOrSchedule}
+                </span>
+              )}
+              <span className="text-zinc-300">· {heroProject.status}</span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
@@ -272,7 +275,7 @@ export default function StudiosPage() {
             </h2>
 
             {heroProject.description && (
-              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2">
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2 max-w-xl">
                 {heroProject.description}
               </p>
             )}
@@ -281,7 +284,7 @@ export default function StudiosPage() {
               <button
                 type="button"
                 onClick={() => updateStatus(heroProject.id, "In progress")}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-md bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer shadow-sm"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>
@@ -290,7 +293,7 @@ export default function StudiosPage() {
                     : "Start Production"}
                 </span>
               </button>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/15 backdrop-blur-sm text-white text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white/15 backdrop-blur-sm text-white text-xs font-medium border border-white/10">
                 <Info className="w-3.5 h-3.5" />
                 <span>{heroProject.status}</span>
               </span>
@@ -298,14 +301,14 @@ export default function StudiosPage() {
           </div>
         </section>
       ) : (
-        <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-900 text-white p-8 sm:p-10 space-y-3">
-          <span className="inline-block px-2 py-0.5 rounded bg-[#E50914] text-[10px] font-mono uppercase tracking-wider font-semibold">
+        <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br from-[#1b1012] via-[#141519] to-[#0b0c0f] text-white p-8 sm:p-10 space-y-3">
+          <span className="inline-block px-2.5 py-0.5 rounded bg-[#E50914] text-[10px] font-mono uppercase tracking-wider font-semibold">
             Studios
           </span>
-          <h2 className="text-2xl font-bold">
+          <h2 className="text-2xl font-bold tracking-tight">
             Launch your first Live Stream, Movie, Sports, or Kids production
           </h2>
-          <p className="text-xs text-zinc-300 max-w-xl">
+          <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
             Organize broadcasts, films, matchday highlights, and family series in Netflix-style category rows.
           </p>
         </section>
@@ -364,6 +367,8 @@ export default function StudiosPage() {
             <form onSubmit={create} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
+                  id="studio-title"
+                  name="studio-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -378,6 +383,8 @@ export default function StudiosPage() {
                   options={["Live Streaming", "Movies", "Sports", "Kids"]}
                 />
                 <input
+                  id="studio-schedule"
+                  name="studio-schedule"
                   value={durationOrSchedule}
                   onChange={(e) => setDurationOrSchedule(e.target.value)}
                   placeholder="Schedule / Runtime (e.g. 1h 40m · 4K)"
@@ -385,6 +392,8 @@ export default function StudiosPage() {
                 />
               </div>
               <textarea
+                id="studio-description"
+                name="studio-description"
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -448,7 +457,7 @@ export default function StudiosPage() {
                     {rowItems.map((p) => (
                       <div
                         key={p.id}
-                        className="w-[290px] sm:w-[320px] shrink-0 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] overflow-hidden hover:border-zinc-400 dark:hover:border-white/25 transition-all"
+                        className="group/card w-[290px] sm:w-[320px] shrink-0 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] overflow-hidden hover:border-zinc-400 dark:hover:border-white/25 hover:shadow-md transition-all"
                       >
                         {/* 16:9 Poster Thumbnail */}
                         <button
@@ -456,10 +465,10 @@ export default function StudiosPage() {
                           onClick={() => setSelectedHeroId(p.id)}
                           className={`w-full aspect-video relative p-4 flex flex-col justify-between text-left bg-gradient-to-br ${
                             CATEGORY_GRADIENT[p.category]
-                          } text-white cursor-pointer group`}
+                          } text-white cursor-pointer`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/50 backdrop-blur-xs">
+                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/55 backdrop-blur-xs">
                               {p.durationOrSchedule}
                             </span>
                             {p.status === "In progress" && (
@@ -468,10 +477,13 @@ export default function StudiosPage() {
                               </span>
                             )}
                           </div>
-                          <div>
-                            <p className="text-sm font-bold leading-snug line-clamp-2 group-hover:underline">
+                          <div className="flex items-end justify-between gap-2">
+                            <p className="text-sm font-bold leading-snug line-clamp-2 group-hover/card:underline">
                               {p.title}
                             </p>
+                            <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-xs flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity shrink-0">
+                              <Play className="w-3.5 h-3.5 fill-current text-white" />
+                            </span>
                           </div>
                         </button>
 
