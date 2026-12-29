@@ -298,7 +298,7 @@ export default function IntelligencePage() {
               </span>
             </div>
 
-            <div className="divide-y divide-zinc-100 dark:divide-white/[0.04]">
+            <div className="p-2.5 space-y-1.5">
               {filtered.length === 0 ? (
                 <p className="p-6 text-xs text-zinc-500 dark:text-[#63666F]">
                   No resources match your search.
@@ -311,30 +311,43 @@ export default function IntelligencePage() {
                       key={r.index}
                       type="button"
                       onClick={() => setSelected(r.index)}
-                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-3 rounded-xl border flex items-start gap-3 transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-zinc-50 dark:bg-white/[0.04] border-l-2 border-indigo-500 dark:border-indigo-400"
-                          : "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]"
+                          ? "bg-zinc-100/90 dark:bg-[#191B22] border-zinc-300/90 dark:border-white/[0.14] shadow-xs"
+                          : "border-transparent hover:bg-zinc-50 dark:hover:bg-white/[0.03] hover:border-zinc-200/70 dark:hover:border-white/[0.06]"
                       }`}
                     >
-                      <div className="w-7 h-7 rounded-md border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#181920] flex items-center justify-center text-zinc-500 dark:text-[#8A8F98] shrink-0 mt-0.5">
+                      <div
+                        className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          isSelected
+                            ? "border-zinc-300 dark:border-white/[0.16] bg-white dark:bg-[#23252E] text-zinc-900 dark:text-white"
+                            : "border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#181920] text-zinc-500 dark:text-[#8A8F98]"
+                        }`}
+                      >
                         <CategoryIcon category={r.category} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              CATEGORY_DOT[r.category] || "bg-zinc-400"
-                            }`}
-                          />
-                          <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-[#8A8F98]">
-                            {r.category}
-                          </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                CATEGORY_DOT[r.category] || "bg-zinc-400"
+                              }`}
+                            />
+                            <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-[#8A8F98]">
+                              {r.category}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-300">
+                              Active
+                            </span>
+                          )}
                         </div>
                         <strong className="block text-[13px] font-medium text-zinc-900 dark:text-[#EDEDEF] mt-0.5">
                           {r.title}
                         </strong>
-                        <span className="block text-xs text-zinc-500 dark:text-[#63666F] mt-0.5 line-clamp-1">
+                        <span className="block text-xs text-zinc-500 dark:text-[#63666F] mt-0.5 line-clamp-2">
                           {r.desc}
                         </span>
                       </div>
