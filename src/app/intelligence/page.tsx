@@ -81,13 +81,6 @@ const CATEGORIES = [
   "Agripreneurship",
 ] as const;
 
-const CATEGORY_DOT: Record<string, string> = {
-  Learning: "bg-sky-400",
-  Research: "bg-indigo-400",
-  Business: "bg-amber-400",
-  Agripreneurship: "bg-emerald-400",
-};
-
 function CategoryIcon({ category }: { category: string }) {
   if (category === "Learning") return <BookOpen className="w-3.5 h-3.5" />;
   if (category === "Research") return <FlaskConical className="w-3.5 h-3.5" />;
@@ -331,7 +324,9 @@ export default function IntelligencePage() {
                           <div className="flex items-center gap-2">
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                CATEGORY_DOT[r.category] || "bg-zinc-400"
+                                isSelected
+                                  ? "bg-zinc-900 dark:bg-white"
+                                  : "bg-zinc-400 dark:bg-zinc-600"
                               }`}
                             />
                             <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-[#8A8F98]">
@@ -363,11 +358,7 @@ export default function IntelligencePage() {
             <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-white/[0.06]">
               <div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      CATEGORY_DOT[active.category] || "bg-zinc-400"
-                    }`}
-                  />
+                  <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white" />
                   <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-500 dark:text-[#8A8F98]">
                     {active.category} guide
                   </span>
