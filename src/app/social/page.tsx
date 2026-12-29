@@ -276,7 +276,7 @@ export default function SocialPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-zinc-200/80 dark:border-white/[0.06]">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
-            ENEM Social
+            Social
           </h1>
           <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
             Telegram-style messaging, channels, groups, posts, reels, feeds, and media sharing.
