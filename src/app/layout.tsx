@@ -14,6 +14,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3000")
+  ),
   title: "ENEM — Proof-of-Work & Milestone Protection",
   description:
     "1-link service offers, held-funds milestone protection, Ed25519 cryptographic Proof-of-Work, repeat retainers, and creator studios.",
