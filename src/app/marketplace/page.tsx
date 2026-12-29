@@ -192,7 +192,7 @@ export default function MarketplacePage() {
       <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-zinc-200/80 dark:border-white/[0.06]">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#EDEDEF] leading-tight">
-            ENEM Store
+            Store
           </h1>
           <p className="text-[13px] text-zinc-500 dark:text-[#8A8F98] mt-1">
             The best way to discover products, tools, and services across ENEM.
@@ -251,7 +251,7 @@ export default function MarketplacePage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ENEM Store…"
+            placeholder="Search Store…"
             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111216] text-zinc-900 dark:text-[#EDEDEF] focus:outline-none"
           />
         </div>
@@ -552,7 +552,7 @@ export default function MarketplacePage() {
           >
             <div className="px-5 py-4 border-b border-zinc-200 dark:border-white/[0.06] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                Publish to ENEM Store
+                Publish to Store
               </h3>
               <button
                 type="button"
