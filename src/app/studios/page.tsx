@@ -12,6 +12,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  Sparkles,
   Trash2,
   Trophy,
   X,
@@ -79,6 +80,7 @@ export default function StudiosPage() {
   const [busy, setBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [draftingAi, setDraftingAi] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,7 +99,35 @@ export default function StudiosPage() {
 
   useEffect(() => {
     load();
+    const onUpdate = () => load();
+    window.addEventListener("enem:workspace-updated", onUpdate);
+    return () => window.removeEventListener("enem:workspace-updated", onUpdate);
   }, [load]);
+
+  async function draftWithAi() {
+    if (draftingAi) return;
+    setDraftingAi(true);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "draft",
+          target: "studio",
+          input: { title: title || "New Studio Production", category: newCategory },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.draft) {
+        if (data.draft.description) setDescription(data.draft.description);
+        if (data.draft.durationOrSchedule) {
+          setDurationOrSchedule(data.draft.durationOrSchedule);
+        }
+      }
+    } finally {
+      setDraftingAi(false);
+    }
+  }
 
   const filtered = useMemo(
     () =>
@@ -362,7 +392,16 @@ export default function StudiosPage() {
                 className="w-full px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0F] text-zinc-900 dark:text-white"
               />
               {note && <p className="text-xs text-rose-500">{note}</p>}
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={draftWithAi}
+                  disabled={draftingAi}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2028] cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{draftingAi ? "Drafting…" : "Draft with AI"}</span>
+                </button>
                 <button
                   type="submit"
                   disabled={busy}

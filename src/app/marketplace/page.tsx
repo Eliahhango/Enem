@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   ShoppingBag,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -59,6 +60,7 @@ export default function MarketplacePage() {
   const [currency, setCurrency] = useState<MarketplaceCurrency>("USD");
   const [kind, setKind] = useState<MarketplaceCategory>("Technology");
   const [busy, setBusy] = useState(false);
+  const [draftingAi, setDraftingAi] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,7 +76,33 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     load();
+    const onUpdate = () => load();
+    window.addEventListener("enem:workspace-updated", onUpdate);
+    return () => window.removeEventListener("enem:workspace-updated", onUpdate);
   }, [load]);
+
+  async function draftListingWithAi() {
+    if (draftingAi) return;
+    setDraftingAi(true);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "draft",
+          target: "marketplace",
+          input: { title: title || "Digital Product", category: kind },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.draft) {
+        if (data.draft.tagline) setTagline(data.draft.tagline);
+        if (data.draft.description) setDescription(data.draft.description);
+      }
+    } finally {
+      setDraftingAi(false);
+    }
+  }
 
   const filtered = useMemo(
     () =>
@@ -618,22 +646,33 @@ export default function MarketplacePage() {
                   to publish.
                 </p>
               )}
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowPublish(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] text-xs font-medium text-zinc-600 dark:text-[#8A8F98]"
+                  onClick={draftListingWithAi}
+                  disabled={draftingAi || !signedIn}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.04] cursor-pointer disabled:opacity-40"
                 >
-                  Cancel
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{draftingAi ? "Drafting…" : "Draft with AI"}</span>
                 </button>
-                <button
-                  type="submit"
-                  disabled={busy || !signedIn}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] text-white dark:text-[#090A0D] text-xs font-semibold disabled:opacity-40"
-                >
-                  {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Publish</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPublish(false)}
+                    className="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] text-xs font-medium text-zinc-600 dark:text-[#8A8F98]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy || !signedIn}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#111113] dark:bg-[#EDEDEF] text-white dark:text-[#090A0D] text-xs font-semibold disabled:opacity-40"
+                  >
+                    {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Publish</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>

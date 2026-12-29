@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
   Send,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -57,6 +58,7 @@ export default function SocialPage() {
   const [postCaption, setPostCaption] = useState("");
   const [postAttachment, setPostAttachment] = useState<OnaAttachment | null>(null);
   const [posting, setPosting] = useState(false);
+  const [draftingAi, setDraftingAi] = useState(false);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   // Create Chat/Channel Modal
@@ -81,7 +83,32 @@ export default function SocialPage() {
 
   useEffect(() => {
     load();
+    const onUpdate = () => load();
+    window.addEventListener("enem:workspace-updated", onUpdate);
+    return () => window.removeEventListener("enem:workspace-updated", onUpdate);
   }, [load]);
+
+  async function draftPostWithAi(kind: SocialPostKind) {
+    if (draftingAi) return;
+    setDraftingAi(true);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "draft",
+          target: "social",
+          input: { kind, seed: postCaption },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.draft?.caption) {
+        setPostCaption(data.draft.caption);
+      }
+    } finally {
+      setDraftingAi(false);
+    }
+  }
 
   const activeChat = useMemo(
     () => chats.find((c) => c.id === activeChatId) || chats[0] || null,
@@ -655,16 +682,29 @@ export default function SocialPage() {
                   </button>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
-                  <Paperclip className="w-3.5 h-3.5" />
-                  <span>{uploading ? "Uploading…" : "Attach Media"}</span>
-                  <input
-                    type="file"
-                    className="hidden"
-                    onChange={handlePostFileSelect}
-                  />
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                    <Paperclip className="w-3.5 h-3.5" />
+                    <span>{uploading ? "Uploading…" : "Attach Media"}</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={handlePostFileSelect}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      draftPostWithAi(view === "reels" ? "reel" : "post")
+                    }
+                    disabled={draftingAi}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer disabled:opacity-50"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{draftingAi ? "Drafting…" : "Draft with AI"}</span>
+                  </button>
+                </div>
 
                 <button
                   type="submit"

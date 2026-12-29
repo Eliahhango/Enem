@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   CheckCircle2,
   Cpu,
   Loader2,
+  Send,
   Sparkles,
   X,
 } from "lucide-react";
@@ -29,6 +31,24 @@ interface WorkspaceSnapshot {
   userEmail: string;
 }
 
+interface ProposedAction {
+  type:
+    | "create_studio_project"
+    | "save_research_note"
+    | "create_social_post"
+    | "create_marketplace_listing";
+  label: string;
+  payload: Record<string, unknown>;
+}
+
+interface ChatTurn {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  proposedAction?: ProposedAction | null;
+  executedMessage?: string;
+}
+
 export function AgentBriefPanel({
   open,
   onClose,
@@ -36,9 +56,41 @@ export function AgentBriefPanel({
   open: boolean;
   onClose: () => void;
 }) {
+  const pathname = usePathname();
   const [running, setRunning] = useState(false);
   const [steps, setSteps] = useState<AgentStep[]>([]);
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
+
+  const [messages, setMessages] = useState<ChatTurn[]>([]);
+  const [input, setInput] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const quickPrompts = useMemo(() => {
+    if (pathname === "/studios") {
+      return [
+        "Summarize my studio productions",
+        "Create a Live Streaming event for Friday",
+      ];
+    }
+    if (pathname === "/social") {
+      return [
+        "Draft a Social Feed announcement post",
+        "Draft a short Reel caption for our studio",
+      ];
+    }
+    if (pathname === "/marketplace") {
+      return [
+        "Draft a $49 USD digital kit for Store",
+        "List my active Store offerings in USD",
+      ];
+    }
+    return [
+      "Summarize my workspace and notes",
+      "Save a note: focus on USD recurring offerings",
+    ];
+  }, [pathname]);
 
   if (!open) return null;
 
@@ -46,10 +98,10 @@ export function AgentBriefPanel({
     setRunning(true);
     setSnapshot(null);
     const initialSteps: AgentStep[] = [
-      { id: "s1", label: "Checking ENEM Account session", status: "running" },
-      { id: "s2", label: "Inspecting ENEM Studios projects", status: "pending" },
-      { id: "s3", label: "Scanning Social feed & Marketplace", status: "pending" },
-      { id: "s4", label: "Reading Intelligence research notes", status: "pending" },
+      { id: "s1", label: "Checking Account session", status: "running" },
+      { id: "s2", label: "Inspecting Studios projects", status: "pending" },
+      { id: "s3", label: "Scanning Social & Store", status: "pending" },
+      { id: "s4", label: "Reading Intelligence notes", status: "pending" },
     ];
     setSteps(initialSteps);
 
@@ -87,7 +139,7 @@ export function AgentBriefPanel({
         fetch("/api/social").then((r) => r.json()),
         fetch("/api/marketplace").then((r) => r.json()),
       ]);
-      const posts = socRes.chats || [];
+      const chats = socRes.chats || [];
       const listings = mktRes.listings || [];
       setSteps((prev) =>
         prev.map((s) =>
@@ -95,7 +147,7 @@ export function AgentBriefPanel({
             ? {
                 ...s,
                 status: "done",
-                detail: `${posts.length} posts • ${listings.length} listings`,
+                detail: `${chats.length} chats · ${listings.length} listings`,
               }
             : s.id === "s4"
             ? { ...s, status: "running" }
@@ -118,7 +170,7 @@ export function AgentBriefPanel({
         inProgressCount: projects.filter(
           (p: { status: string }) => p.status === "In progress"
         ).length,
-        postsCount: posts.length,
+        postsCount: chats.length,
         listingsCount: listings.length,
         notesCount: notes.length,
         signedIn: Boolean(accRes.user?.signedIn),
@@ -126,6 +178,90 @@ export function AgentBriefPanel({
       });
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function askAssistant(promptText: string) {
+    const clean = promptText.trim();
+    if (!clean || asking) return;
+    const userTurn: ChatTurn = {
+      id: `u_${Date.now()}`,
+      role: "user",
+      content: clean,
+    };
+    const nextHistory = [...messages, userTurn];
+    setMessages(nextHistory);
+    setInput("");
+    setAsking(true);
+
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: clean,
+          pathname,
+          history: nextHistory.map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+        }),
+      });
+      const data = await res.json();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a_${Date.now()}`,
+          role: "assistant",
+          content: res.ok
+            ? data.reply
+            : data.error || "Assistant request failed.",
+          proposedAction: res.ok ? data.proposedAction || null : null,
+        },
+      ]);
+      setTimeout(
+        () => chatEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+        50
+      );
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `e_${Date.now()}`,
+          role: "assistant",
+          content: "Network error contacting assistant.",
+        },
+      ]);
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  async function applyAction(turnId: string, action: ProposedAction) {
+    setApplyingId(turnId);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmAction: action }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === turnId
+              ? {
+                  ...m,
+                  proposedAction: null,
+                  executedMessage: data.message || "Applied.",
+                }
+              : m
+          )
+        );
+        window.dispatchEvent(new CustomEvent("enem:workspace-updated"));
+      }
+    } finally {
+      setApplyingId(null);
     }
   }
 
@@ -138,112 +274,188 @@ export function AgentBriefPanel({
               <Cpu className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
-                ENEM Workspace Agent
-              </h3>
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-[#EDEDEF]">
+                Workspace AI Assistant
+              </h2>
               <p className="text-[11px] text-zinc-500 dark:text-[#8A8F98]">
-                Live telemetry across your 4 modules
+                OpenRouter copilot &amp; live audit
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          <div className="rounded-xl border border-indigo-200/60 dark:border-indigo-500/25 bg-[#EFEAFB]/55 dark:bg-indigo-500/10 p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-              <Sparkles className="w-3.5 h-3.5" /> Autonomous Workspace Audit
-            </div>
-            <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-              Run an agent pass across Account, Studios, Social, Marketplace,
-              and Intelligence notes to inspect live workspace state.
-            </p>
-            <Button onClick={runAudit} loading={running} size="sm">
-              {running ? "Inspecting modules..." : "Run Workspace Audit"}
+        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+          {/* Quick Live Audit */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] p-3">
+            <span className="text-xs text-zinc-600 dark:text-zinc-300">
+              Inspect live workspace counts
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              loading={running}
+              onClick={runAudit}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {running ? "Scanning…" : "Run Audit"}
             </Button>
           </div>
 
           {steps.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-[#63666F]">
-                EXECUTION TRACE
-              </p>
-              <div className="rounded-xl border border-zinc-200 dark:border-white/[0.06] dark:bg-[#0B0C0F] divide-y divide-zinc-100 dark:divide-white/[0.05]">
-                {steps.map((step) => (
-                  <div
-                    key={step.id}
-                    className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {step.status === "running" ? (
-                        <Loader2 className="w-3.5 h-3.5 text-indigo-500 animate-spin shrink-0" />
-                      ) : step.status === "done" ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      ) : (
-                        <span className="w-3.5 h-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 shrink-0" />
-                      )}
-                      <span className="text-zinc-800 dark:text-zinc-200 font-medium truncate">
-                        {step.label}
-                      </span>
-                    </div>
-                    {step.detail && (
-                      <span className="text-[11px] font-mono text-zinc-500 dark:text-[#63666F] shrink-0">
-                        {step.detail}
-                      </span>
+            <div className="space-y-1.5">
+              {steps.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-[#17181E] text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {s.status === "done" ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    ) : s.status === "running" ? (
+                      <Loader2 className="w-3.5 h-3.5 text-zinc-500 animate-spin shrink-0" />
+                    ) : (
+                      <span className="w-3.5 h-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 shrink-0" />
                     )}
+                    <span className="text-zinc-700 dark:text-zinc-200 truncate">
+                      {s.label}
+                    </span>
                   </div>
+                  {s.detail && (
+                    <span className="text-[11px] font-mono text-zinc-500 shrink-0">
+                      {s.detail}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {snapshot && (
+            <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-[#17181E] p-3.5 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span className="text-zinc-500">Studios:</span>{" "}
+                <strong className="font-mono">{snapshot.projectsCount}</strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">Chats:</span>{" "}
+                <strong className="font-mono">{snapshot.postsCount}</strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">Store:</span>{" "}
+                <strong className="font-mono">{snapshot.listingsCount}</strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">Notes:</span>{" "}
+                <strong className="font-mono">{snapshot.notesCount}</strong>
+              </div>
+            </div>
+          )}
+
+          {/* Route-Aware Quick Prompts */}
+          {messages.length === 0 && (
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                Suggested for {pathname}
+              </p>
+              <div className="space-y-1.5">
+                {quickPrompts.map((qp) => (
+                  <button
+                    key={qp}
+                    type="button"
+                    onClick={() => askAssistant(qp)}
+                    className="w-full text-left px-3 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] hover:bg-zinc-100 dark:hover:bg-[#1E2028] text-xs text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    {qp}
+                  </button>
                 ))}
               </div>
             </div>
           )}
 
-          {snapshot && (
-            <div className="space-y-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-[#63666F]">
-                RECOMMENDED NEXT ACTIONS
-              </p>
-              <div className="space-y-2">
-                {!snapshot.signedIn && (
-                  <Link
-                    href="/account"
-                    onClick={onClose}
-                    className="flex items-center justify-between p-3 rounded-xl border border-amber-200 dark:border-amber-500/25 bg-amber-50/70 dark:bg-amber-500/10 text-xs font-medium text-amber-900 dark:text-amber-200"
+          {/* AI Chat Stream */}
+          <div className="space-y-3">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                  m.role === "user"
+                    ? "bg-zinc-900 dark:bg-white text-white dark:text-[#111215] ml-8"
+                    : "bg-zinc-100 dark:bg-[#17181E] text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-white/[0.06] mr-4 space-y-2.5"
+                }`}
+              >
+                <p>{m.content}</p>
+
+                {m.proposedAction && (
+                  <button
+                    type="button"
+                    disabled={applyingId === m.id}
+                    onClick={() => applyAction(m.id, m.proposedAction!)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-[#111215] text-[11px] font-medium cursor-pointer disabled:opacity-50"
                   >
-                    <span>Sign in to unlock Social &amp; Studios publishing</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
+                    <Sparkles className="w-3 h-3" />
+                    <span>
+                      {applyingId === m.id
+                        ? "Applying…"
+                        : m.proposedAction.label}
+                    </span>
+                  </button>
                 )}
-                <Link
-                  href="/studios"
-                  onClick={onClose}
-                  className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] text-xs font-medium text-zinc-800 dark:text-zinc-200"
-                >
-                  <span>
-                    Review {snapshot.inProgressCount} in-progress Studio
-                    project(s)
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-                </Link>
-                <Link
-                  href="/intelligence"
-                  onClick={onClose}
-                  className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] text-xs font-medium text-zinc-800 dark:text-zinc-200"
-                >
-                  <span>
-                    Open Agripreneur Calculator &amp; {snapshot.notesCount} note(s)
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-                </Link>
+
+                {m.executedMessage && (
+                  <p className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                    ✓ {m.executedMessage}
+                  </p>
+                )}
               </div>
-            </div>
-          )}
+            ))}
+            {asking && (
+              <div className="inline-flex items-center gap-2 text-xs text-zinc-500 px-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Thinking…</span>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
         </div>
+
+        {/* Chat Composer */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            askAssistant(input);
+          }}
+          className="px-4 py-3 border-t border-zinc-200 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-[#0B0C0F] flex items-center gap-2"
+        >
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask AI or create items in workspace…"
+            className="flex-1 px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#17181E] text-zinc-900 dark:text-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={asking || !input.trim()}
+            className="p-2 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-[#111215] disabled:opacity-40 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" />
+          </button>
+          <Link
+            href="/account"
+            onClick={onClose}
+            title="Account"
+            className="p-2 rounded-lg border border-zinc-200 dark:border-white/[0.08] text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+          >
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </form>
       </div>
     </div>
   );

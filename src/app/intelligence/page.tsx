@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Briefcase,
@@ -101,13 +101,50 @@ export default function IntelligencePage() {
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState<ResearchNote[]>([]);
   const [savingNote, setSavingNote] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState("");
+  const [analyzingAi, setAnalyzingAi] = useState(false);
 
-  useEffect(() => {
+  const loadNotes = useCallback(() => {
     fetch("/api/notes")
       .then((r) => r.json())
       .then((d) => setSaved(d.notes || []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    loadNotes();
+    window.addEventListener("enem:workspace-updated", loadNotes);
+    return () => window.removeEventListener("enem:workspace-updated", loadNotes);
+  }, [loadNotes]);
+
+  async function analyzeMarginWithAi() {
+    if (analyzingAi) return;
+    setAnalyzingAi(true);
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "draft",
+          target: "intelligence",
+          input: {
+            yieldKg: numericYield,
+            price: numericPrice,
+            cost: numericCost,
+            area: numericArea,
+            margin,
+            marginPct: marginPct.toFixed(1),
+          },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.draft?.analysis) {
+        setAiAnalysis(data.draft.analysis);
+      }
+    } finally {
+      setAnalyzingAi(false);
+    }
+  }
 
   const filtered = useMemo(
     () =>
@@ -560,9 +597,26 @@ export default function IntelligencePage() {
               </div>
             </div>
 
-            <p className="text-[11px] text-zinc-500 dark:text-[#63666F] leading-relaxed">
-              Excludes unlisted costs, financing, tax, and other overheads.
-            </p>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] text-zinc-500 dark:text-[#63666F] leading-relaxed">
+                  Excludes unlisted costs, financing, tax, and other overheads.
+                </p>
+                <button
+                  type="button"
+                  onClick={analyzeMarginWithAi}
+                  disabled={analyzingAi}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2028] shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  <span>{analyzingAi ? "Analyzing…" : "Analyze with AI"}</span>
+                </button>
+              </div>
+              {aiAnalysis && (
+                <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#17181E] p-3 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                  {aiAnalysis}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
