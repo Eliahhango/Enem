@@ -6,6 +6,7 @@ import { createSupabaseServerClient, isSupabaseConfigured } from "./supabase/ser
 import { EnemAccount, EnemDatabase, EnemUser } from "./types";
 
 export const SESSION_COOKIE_NAME = "enem_session";
+const LEGACY_COOKIE_NAME = "ona_session";
 
 function getSessionSecret(): string {
   return (
@@ -170,10 +171,16 @@ export async function getSessionContext(req?: NextRequest): Promise<{
 
   let token: string | null = null;
   if (req) {
-    token = req.cookies.get(SESSION_COOKIE_NAME)?.value ?? null;
+    token =
+      req.cookies.get(SESSION_COOKIE_NAME)?.value ??
+      req.cookies.get(LEGACY_COOKIE_NAME)?.value ??
+      null;
   } else {
     const cookieStore = await cookies();
-    token = cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
+    token =
+      cookieStore.get(SESSION_COOKIE_NAME)?.value ??
+      cookieStore.get(LEGACY_COOKIE_NAME)?.value ??
+      null;
   }
 
   if (!token) {
@@ -221,13 +228,15 @@ export function attachSessionCookie(
 }
 
 export function clearSessionCookie(res: NextResponse, req?: NextRequest): void {
-  res.cookies.set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isHttpsRequest(req),
-    path: "/",
-    maxAge: 0,
-  });
+  for (const name of [SESSION_COOKIE_NAME, LEGACY_COOKIE_NAME]) {
+    res.cookies.set(name, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttpsRequest(req),
+      path: "/",
+      maxAge: 0,
+    });
+  }
 }
 
 export function destroySession(db: EnemDatabase, token: string | null): void {
