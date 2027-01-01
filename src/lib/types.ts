@@ -298,6 +298,15 @@ export interface EnemLedgerTransaction {
   createdAt: string;
 }
 
+export interface EnemMovieStream {
+  movieId: string;
+  title: string;
+  streamUrl: string;
+  quality: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface EnemDatabase {
   user: EnemUser;
   accounts: EnemAccount[];
@@ -315,4 +324,5 @@ export interface EnemDatabase {
   retainers: EnemRetainer[];
   ledgerTransactions: EnemLedgerTransaction[];
   ledgerEntries: EnemLedgerEntry[];
+  movieStreams?: Record<string, EnemMovieStream>;
 }

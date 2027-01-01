@@ -200,21 +200,31 @@ export async function getSessionContext(req?: NextRequest): Promise<{
   return { db, account, user: toPublicUser(account), token };
 }
 
-export function attachSessionCookie(res: NextResponse, token: string): void {
+export function isHttpsRequest(req?: NextRequest): boolean {
+  if (!req) return process.env.NODE_ENV === "production";
+  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol;
+  return proto.startsWith("https");
+}
+
+export function attachSessionCookie(
+  res: NextResponse,
+  token: string,
+  req?: NextRequest
+): void {
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
 }
 
-export function clearSessionCookie(res: NextResponse): void {
+export function clearSessionCookie(res: NextResponse, req?: NextRequest): void {
   res.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     path: "/",
     maxAge: 0,
   });

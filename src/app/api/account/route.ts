@@ -208,7 +208,7 @@ export async function POST(req: NextRequest) {
         user: toPublicUser(null),
         message: "You have signed out.",
       });
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       return res;
     }
 
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
         user: toPublicUser(account),
         message: "Welcome back. You are signed in.",
       });
-      attachSessionCookie(res, newToken);
+      attachSessionCookie(res, newToken, req);
       return res;
     }
 
@@ -334,7 +334,7 @@ export async function POST(req: NextRequest) {
         user: toPublicUser(newAccount),
         message: "Your account has been created.",
       });
-      attachSessionCookie(res, newToken);
+      attachSessionCookie(res, newToken, req);
       return res;
     }
 

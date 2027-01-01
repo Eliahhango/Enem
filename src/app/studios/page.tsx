@@ -246,7 +246,7 @@ export default function StudiosPage() {
         </div>
       </div>
 
-      {/* Netflix-Style Featured Hero Billboard */}
+      {/* Netflix-Style Featured Hero Billboard (shown for custom projects or non-Movies tabs) */}
       {heroProject ? (
         <section
           className={`relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br ${
@@ -301,19 +301,19 @@ export default function StudiosPage() {
             </div>
           </div>
         </section>
-      ) : (
+      ) : activeCategory !== "All" && activeCategory !== "Movies" ? (
         <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br from-[#1b1012] via-[#141519] to-[#0b0c0f] text-white p-8 sm:p-10 space-y-3">
           <span className="inline-block px-2.5 py-0.5 rounded bg-[#E50914] text-[10px] font-mono uppercase tracking-wider font-semibold">
             Studios
           </span>
           <h2 className="text-2xl font-bold tracking-tight">
-            Launch your first Live Stream, Movie, Sports, or Kids production
+            Launch your first {activeCategory} production
           </h2>
           <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
             Organize broadcasts, films, matchday highlights, and family series in Netflix-style category rows.
           </p>
         </section>
-      )}
+      ) : null}
 
       {/* Category Filter Strip */}
       <div className="flex flex-wrap items-center gap-2">

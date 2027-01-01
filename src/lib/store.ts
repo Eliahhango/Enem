@@ -76,6 +76,7 @@ export function getDefaultEnemDb(): EnemDatabase {
       retainers: [],
       ledgerTransactions: [],
       ledgerEntries: [],
+      movieStreams: {},
     };
   }
 
@@ -491,6 +492,7 @@ export function getDefaultEnemDb(): EnemDatabase {
         createdAt: new Date(Date.now() - 86400 * 1000).toISOString(),
       },
     ],
+    movieStreams: {},
   };
 }
 
@@ -563,6 +565,10 @@ export function readEnemDb(): EnemDatabase {
       ledgerEntries: Array.isArray(parsed.ledgerEntries)
         ? parsed.ledgerEntries
         : defaults.ledgerEntries,
+      movieStreams:
+        parsed.movieStreams && typeof parsed.movieStreams === "object"
+          ? parsed.movieStreams
+          : {},
     };
     globalForEnem.__enemMemoryDb = normalized;
     return normalized;
