@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { CinemaVideoPlayer } from "@/components/CinemaVideoPlayer";
+import { ResolvedStreamPlayer } from "@/components/ResolvedStreamPlayer";
 import type {
   MovieCategory,
   MovieDetail,
@@ -166,13 +167,7 @@ export function StudioTmdbMovies() {
         setMovieDetail(detail);
         setSelectedVideo(detail.primaryVideo || null);
 
-        if (linked) {
-          setPlayerTab("movie");
-        } else if (detail.primaryVideo) {
-          setPlayerTab("trailer");
-        } else {
-          setPlayerTab("movie");
-        }
+        setPlayerTab("movie");
       } catch (err) {
         setDetailError(
           err instanceof Error ? err.message : "Failed to load movie details."
@@ -388,11 +383,7 @@ export function StudioTmdbMovies() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold shadow-lg transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>
-                  {streams[String(featuredMovie.id)]
-                    ? "Play Full Movie"
-                    : "Open Cinema Player"}
-                </span>
+                <span>Play Full Movie</span>
               </button>
             </div>
           </div>
@@ -578,7 +569,7 @@ export function StudioTmdbMovies() {
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.5 rounded bg-black/65 text-zinc-200 text-[9px] font-mono uppercase backdrop-blur-xs">
-                        TMDB
+                        Auto Play
                       </span>
                     )}
                     {m.rating > 0 && (
@@ -622,7 +613,7 @@ export function StudioTmdbMovies() {
           >
             TMDB
           </a>
-          . Attach MP4/HLS URLs to play full-length movies directly in Studios.
+          . Full movies stream automatically in the Cinema Player, or attach your own MP4/HLS URL.
         </p>
 
         {configured && movies.length > 0 && totalPages > 1 && (
@@ -740,9 +731,7 @@ export function StudioTmdbMovies() {
                         }`}
                       >
                         <Play className="w-3 h-3 fill-current" />
-                        <span>
-                          {activeLinkedStream ? "Play Full Movie" : "Full Movie Source"}
-                        </span>
+                        <span>Play Full Movie</span>
                       </button>
 
                       <button
@@ -804,52 +793,12 @@ export function StudioTmdbMovies() {
                           title={movieDetail.title}
                         />
                       ) : (
-                        <div className="relative w-full h-full flex items-center justify-center">
-                          {movieDetail.backdropUrl && (
-                            <img
-                              src={movieDetail.backdropUrl}
-                              alt={movieDetail.title}
-                              className="absolute inset-0 w-full h-full object-cover opacity-30"
-                            />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0F] via-[#0B0C0F]/65 to-[#0B0C0F]/45" />
-                          <div className="relative max-w-lg px-6 text-center space-y-4">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-mono text-zinc-200">
-                              <Film className="w-3.5 h-3.5 text-[#E50914]" />
-                              <span>No Full Movie Stream Linked Yet</span>
-                            </div>
-                            <h4 className="text-lg sm:text-xl font-semibold text-white">
-                              TMDB supplies metadata &amp; trailers only
-                            </h4>
-                            <p className="text-xs text-zinc-300 leading-relaxed">
-                              {selectedVideo
-                                ? "Attach your own hosted MP4 / HLS (.m3u8) movie stream or upload a film file to play the full movie directly here, or watch the official trailer now."
-                                : "Attach your own hosted MP4 / HLS (.m3u8) movie stream or upload a film file to play the full movie directly here."}
-                            </p>
-                            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                              {selectedVideo && (
-                                <button
-                                  type="button"
-                                  onClick={() => setPlayerTab("trailer")}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c80812] text-white text-xs font-semibold cursor-pointer"
-                                >
-                                  <Play className="w-3.5 h-3.5 fill-current" />
-                                  <span>Watch Official Trailer</span>
-                                </button>
-                              )}
-                              {signedIn && (
-                                <button
-                                  type="button"
-                                  onClick={() => setShowAttachForm(true)}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/[0.16] bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-medium cursor-pointer"
-                                >
-                                  <Upload className="w-3.5 h-3.5" />
-                                  <span>Link MP4 / HLS Stream</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                        <ResolvedStreamPlayer
+                          type="movie"
+                          tmdbId={movieDetail.id}
+                          title={movieDetail.title}
+                          poster={movieDetail.backdropUrl}
+                        />
                       )
                     ) : playerTab === "trailer" ? (
                       selectedVideo ? (

@@ -5,6 +5,12 @@ export type MovieCategory =
   | "top_rated"
   | "upcoming";
 
+export type TvCategory =
+  | "popular"
+  | "top_rated"
+  | "airing_today"
+  | "on_the_air";
+
 export interface TmdbGenre {
   id: number;
   name: string;
@@ -60,6 +66,59 @@ export interface MovieDetail extends MovieSummary {
   watchProviders: MovieWatchProviders | null;
 }
 
+export interface TvSummary {
+  id: number;
+  name: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  firstAirDate: string;
+  firstAirYear: string;
+  rating: number;
+  voteCount: number;
+  genreIds: number[];
+}
+
+export interface TvEpisodeSummary {
+  id: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  name: string;
+  overview: string;
+  airDate: string;
+  stillUrl: string | null;
+  runtime: number | null;
+  rating: number;
+}
+
+export interface TvSeasonSummary {
+  id: number;
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  airDate: string;
+  posterUrl: string | null;
+  episodeCount: number;
+}
+
+export interface TvDetail extends TvSummary {
+  tagline: string;
+  genres: TmdbGenre[];
+  seasons: TvSeasonSummary[];
+  videos: MovieVideo[];
+  primaryVideo: MovieVideo | null;
+  cast: MovieCastMember[];
+  recommendations: TvSummary[];
+  watchProviders: MovieWatchProviders | null;
+  numberOfSeasons: number;
+  numberOfEpisodes: number;
+  status: string;
+}
+
+export interface TvSeasonDetail extends TvSeasonSummary {
+  episodes: TvEpisodeSummary[];
+}
+
 export interface RawTmdbMovie {
   id: number;
   title?: string;
@@ -72,6 +131,48 @@ export interface RawTmdbMovie {
   vote_count?: number;
   genre_ids?: number[];
   genres?: TmdbGenre[];
+}
+
+export interface RawTmdbTv {
+  id: number;
+  name?: string;
+  original_name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  first_air_date?: string;
+  vote_average?: number;
+  vote_count?: number;
+  genre_ids?: number[];
+  genres?: TmdbGenre[];
+  seasons?: RawTmdbSeason[];
+  tagline?: string;
+  status?: string;
+  number_of_seasons?: number;
+  number_of_episodes?: number;
+}
+
+export interface RawTmdbSeason {
+  id?: number;
+  season_number?: number;
+  name?: string;
+  overview?: string;
+  air_date?: string;
+  poster_path?: string | null;
+  episode_count?: number;
+  episodes?: RawTmdbEpisode[];
+}
+
+export interface RawTmdbEpisode {
+  id?: number;
+  season_number?: number;
+  episode_number?: number;
+  name?: string;
+  overview?: string;
+  air_date?: string;
+  still_path?: string | null;
+  runtime?: number | null;
+  vote_average?: number;
 }
 
 export interface RawTmdbVideo {
@@ -258,6 +359,75 @@ export function normalizeMovieSummary(raw: RawTmdbMovie): MovieSummary {
       : Array.isArray(raw.genres)
       ? raw.genres.map((g) => g.id)
       : [],
+  };
+}
+
+export function normalizeTvSummary(raw: RawTmdbTv): TvSummary {
+  const firstAirDate =
+    typeof raw.first_air_date === "string" ? raw.first_air_date : "";
+  return {
+    id: raw.id,
+    name: raw.name || raw.original_name || "Untitled Series",
+    overview: raw.overview || "",
+    posterUrl: tmdbImageUrl(raw.poster_path, "w500"),
+    backdropUrl: tmdbImageUrl(raw.backdrop_path, "w1280"),
+    firstAirDate,
+    firstAirYear: firstAirDate ? firstAirDate.slice(0, 4) : "",
+    rating:
+      typeof raw.vote_average === "number"
+        ? Number(raw.vote_average.toFixed(1))
+        : 0,
+    voteCount: typeof raw.vote_count === "number" ? raw.vote_count : 0,
+    genreIds: Array.isArray(raw.genre_ids)
+      ? raw.genre_ids
+      : Array.isArray(raw.genres)
+      ? raw.genres.map((genre) => genre.id)
+      : [],
+  };
+}
+
+export function normalizeTvSeason(raw: RawTmdbSeason): TvSeasonSummary {
+  const seasonNumber =
+    typeof raw.season_number === "number" ? raw.season_number : 0;
+  return {
+    id: typeof raw.id === "number" ? raw.id : seasonNumber,
+    seasonNumber,
+    name: raw.name || `Season ${seasonNumber}`,
+    overview: raw.overview || "",
+    airDate: typeof raw.air_date === "string" ? raw.air_date : "",
+    posterUrl: tmdbImageUrl(raw.poster_path, "w500"),
+    episodeCount:
+      typeof raw.episode_count === "number"
+        ? raw.episode_count
+        : Array.isArray(raw.episodes)
+        ? raw.episodes.length
+        : 0,
+  };
+}
+
+export function normalizeTvEpisode(
+  raw: RawTmdbEpisode,
+  fallbackSeason = 1
+): TvEpisodeSummary {
+  const episodeNumber =
+    typeof raw.episode_number === "number" ? raw.episode_number : 0;
+  const seasonNumber =
+    typeof raw.season_number === "number" ? raw.season_number : fallbackSeason;
+  return {
+    id:
+      typeof raw.id === "number" ? raw.id : seasonNumber * 10000 + episodeNumber,
+    seasonNumber,
+    episodeNumber,
+    name: raw.name || `Episode ${episodeNumber}`,
+    overview: raw.overview || "",
+    airDate: typeof raw.air_date === "string" ? raw.air_date : "",
+    stillUrl: tmdbImageUrl(raw.still_path, "w780"),
+    runtime:
+      typeof raw.runtime === "number" && raw.runtime > 0 ? raw.runtime : null,
+    rating:
+      typeof raw.vote_average === "number"
+        ? Number(raw.vote_average.toFixed(1))
+        : 0,
   };
 }
 

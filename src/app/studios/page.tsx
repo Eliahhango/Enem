@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Select } from "@/components/ui/Select";
-import { StudioTmdbMovies } from "@/components/StudioTmdbMovies";
+import { StudioTmdbCatalog } from "@/components/StudioTmdbCatalog";
 import {
   Baby,
   Film,
@@ -461,7 +461,7 @@ export default function StudiosPage() {
                   </h3>
                 </div>
 
-                {cat === "Movies" && <StudioTmdbMovies />}
+                {cat === "Movies" && <StudioTmdbCatalog />}
 
                 {rowItems.length === 0 && cat !== "Movies" ? (
                   <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] p-6 text-xs text-zinc-500">
