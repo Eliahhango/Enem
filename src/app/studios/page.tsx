@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Select } from "@/components/ui/Select";
+import { StudioTmdbMovies } from "@/components/StudioTmdbMovies";
 import {
   Baby,
   Film,
@@ -333,7 +334,11 @@ export default function StudiosPage() {
                   : "border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#17181E] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
               }`}
             >
-              {cat.label} ({count})
+              {cat.id === "Movies"
+                ? count > 0
+                  ? `${cat.label} (${count} + TMDB)`
+                  : `${cat.label} (TMDB)`
+                : `${cat.label} (${count})`}
             </button>
           );
         })}
@@ -434,25 +439,35 @@ export default function StudiosPage() {
         <div className="space-y-8">
           {visibleCategories.map((cat) => {
             const rowItems = filtered.filter((p) => p.category === cat);
-            if (rowItems.length === 0 && activeCategory === "All") return null;
+            if (rowItems.length === 0 && activeCategory === "All" && cat !== "Movies") {
+              return null;
+            }
 
             return (
-              <section key={cat} className="space-y-3">
+              <section key={cat} className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
                     <CategoryIcon category={cat} />
                     <span>{cat}</span>
-                    <span className="text-xs font-mono text-zinc-400">
-                      ({rowItems.length})
-                    </span>
+                    {cat === "Movies" ? (
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#E50914]/15 text-[#E50914]">
+                        TMDB Live
+                      </span>
+                    ) : (
+                      <span className="text-xs font-mono text-zinc-400">
+                        ({rowItems.length})
+                      </span>
+                    )}
                   </h3>
                 </div>
 
-                {rowItems.length === 0 ? (
+                {cat === "Movies" && <StudioTmdbMovies />}
+
+                {rowItems.length === 0 && cat !== "Movies" ? (
                   <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141519] p-6 text-xs text-zinc-500">
                     No productions in {cat} yet.
                   </div>
-                ) : (
+                ) : rowItems.length > 0 ? (
                   <div className="flex gap-4 overflow-x-auto pb-2">
                     {rowItems.map((p) => (
                       <div
@@ -519,7 +534,7 @@ export default function StudiosPage() {
                       </div>
                     ))}
                   </div>
-                )}
+                ) : null}
               </section>
             );
           })}
