@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { OnaShell } from "@/components/OnaShell";
+import { EnemShell } from "@/components/EnemShell";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -59,7 +59,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem('ona_theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem('enem_theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
           }}
         />
       </head>
@@ -67,7 +67,7 @@ export default function RootLayout({
         className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased bg-[#F4F4F5] dark:bg-[#111113] text-zinc-900 dark:text-[#EDEDEF]`}
         suppressHydrationWarning
       >
-        <OnaShell>{children}</OnaShell>
+        <EnemShell>{children}</EnemShell>
       </body>
     </html>
   );

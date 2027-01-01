@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ChatType, OnaAttachment, SocialPost, SocialPostKind, TelegramChat } from "@/lib/types";
+import { ChatType, EnemAttachment, SocialPost, SocialPostKind, TelegramChat } from "@/lib/types";
 
 const CHAT_TABS: { id: "all" | ChatType; label: string }[] = [
   { id: "all", label: "All" },
@@ -49,14 +49,14 @@ export default function SocialPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [text, setText] = useState("");
-  const [attachment, setAttachment] = useState<OnaAttachment | null>(null);
+  const [attachment, setAttachment] = useState<EnemAttachment | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
 
   // Feed / Reels composer & comments
   const [postCaption, setPostCaption] = useState("");
-  const [postAttachment, setPostAttachment] = useState<OnaAttachment | null>(null);
+  const [postAttachment, setPostAttachment] = useState<EnemAttachment | null>(null);
   const [posting, setPosting] = useState(false);
   const [draftingAi, setDraftingAi] = useState(false);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
@@ -406,7 +406,7 @@ export default function SocialPage() {
                   }`}
                 >
                   <div className="w-9 h-9 rounded-full bg-[#111113] dark:bg-[#1E2028] border border-zinc-200 dark:border-white/10 text-white flex items-center justify-center text-xs font-semibold shrink-0">
-                    {c.name[0]?.toUpperCase() || "O"}
+                    {c.name[0]?.toUpperCase() || "E"}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
@@ -465,7 +465,7 @@ export default function SocialPage() {
                     <ArrowLeft className="w-4 h-4" />
                   </button>
                   <div className="w-8 h-8 rounded-full bg-[#111113] dark:bg-[#1E2028] border border-zinc-200 dark:border-white/10 text-white flex items-center justify-center text-xs font-semibold shrink-0">
-                    {activeChat.name[0]?.toUpperCase() || "O"}
+                    {activeChat.name[0]?.toUpperCase() || "E"}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

@@ -3,7 +3,7 @@
 export type ThemeMode = "dark" | "light";
 export type ThemePreference = "light" | "system" | "dark";
 
-const STORAGE_KEY = "ona_theme";
+const STORAGE_KEY = "enem_theme";
 
 export function getSystemTheme(): ThemeMode {
   if (typeof window === "undefined") return "dark";

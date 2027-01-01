@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,9 +9,8 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Moon,
-  Sun,
 } from "lucide-react";
+import { isSafeInternalPath } from "@/lib/url";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function LoginPage() {
@@ -50,8 +49,8 @@ export default function LoginPage() {
         return;
       }
       const params = new URLSearchParams(window.location.search);
-      const next = params.get("next");
-      router.push(next && next.startsWith("/") ? next : "/intelligence");
+      const next = isSafeInternalPath(params.get("next"));
+      router.push(next || "/intelligence");
     } catch {
       setError("Network error while signing in.");
     } finally {
@@ -253,7 +252,7 @@ export default function LoginPage() {
           className="dark:hidden absolute inset-0 w-full h-full object-cover object-center"
         />
         <img
-          src="/images/ona-showcase.jpg"
+          src="/images/enem-showcase.jpg"
           alt="ENEM monochrome workspace architecture"
           className="hidden dark:block absolute inset-0 w-full h-full object-cover object-center"
         />

@@ -1,7 +1,7 @@
 export type TrustTier = "tier_0_new" | "tier_1_verified" | "tier_2_trusted";
 export type KycStatus = "unverified" | "pending" | "verified";
 
-export interface OnaUser {
+export interface EnemUser {
   id: string;
   displayName: string;
   email: string;
@@ -12,7 +12,7 @@ export interface OnaUser {
   kycStatus?: KycStatus;
 }
 
-export interface OnaAccount {
+export interface EnemAccount {
   id: string;
   displayName: string;
   email: string;
@@ -29,7 +29,7 @@ export interface OnaAccount {
 export type EventCategory = "Broadcast" | "Community" | "Launch" | "Workshop" | "Live";
 export type EventStatus = "Scheduled" | "Live" | "Completed" | "Paused";
 
-export interface OnaEvent {
+export interface EnemEvent {
   id: string;
   userId: string;
   title: string;
@@ -42,7 +42,7 @@ export interface OnaEvent {
   createdAt: string;
 }
 
-export interface OnaAttachment {
+export interface EnemAttachment {
   id: string;
   name: string;
   size: string;
@@ -54,7 +54,7 @@ export interface OnaAttachment {
 export type StudioCategory = "Live Streaming" | "Movies" | "Sports" | "Kids";
 export type StudioStatus = "Planning" | "In progress" | "Review" | "Completed";
 
-export interface OnaStudioProject {
+export interface EnemStudioProject {
   id: string;
   userId?: string;
   title: string;
@@ -73,7 +73,7 @@ export interface TelegramMessage {
   sender: string;
   isMe: boolean;
   text: string;
-  attachment: OnaAttachment | null;
+  attachment: EnemAttachment | null;
   reactions: number;
   createdAt: string;
 }
@@ -105,7 +105,7 @@ export interface SocialPost {
   authorHandle: string;
   kind: SocialPostKind;
   caption: string;
-  attachment: OnaAttachment | null;
+  attachment: EnemAttachment | null;
   likes: number;
   comments: SocialComment[];
   createdAt: string;
@@ -122,7 +122,7 @@ export type MarketplaceCategory =
 
 export type MarketplaceCurrency = "USD" | "EUR" | "TZS" | "KES";
 
-export interface OnaListing {
+export interface EnemListing {
   id: string;
   title: string;
   tagline: string;
@@ -136,7 +136,7 @@ export interface OnaListing {
   createdAt: string;
 }
 
-export interface OnaBagOrder {
+export interface EnemBagOrder {
   id: string;
   userId?: string;
   items: {
@@ -298,16 +298,16 @@ export interface EnemLedgerTransaction {
   createdAt: string;
 }
 
-export interface OnaDatabase {
-  user: OnaUser;
-  accounts: OnaAccount[];
+export interface EnemDatabase {
+  user: EnemUser;
+  accounts: EnemAccount[];
   sessions: Record<string, string>;
-  events: OnaEvent[];
-  projects: OnaStudioProject[];
+  events: EnemEvent[];
+  projects: EnemStudioProject[];
   chats: TelegramChat[];
   posts: SocialPost[];
-  listings: OnaListing[];
-  orders: OnaBagOrder[];
+  listings: EnemListing[];
+  orders: EnemBagOrder[];
   researchNotes: ResearchNote[];
   offerings: EnemOffering[];
   contracts: EnemContract[];

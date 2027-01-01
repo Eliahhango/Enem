@@ -42,6 +42,7 @@ export default function AccountPage() {
       const res = await fetch("/api/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ mode, email, password, displayName: display }),
       });
       const data = await res.json();

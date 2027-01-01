@@ -442,7 +442,7 @@ export default function LandingPage() {
           <div className="lg:col-span-7 rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-[#F4F4F5] dark:bg-[#191919] overflow-hidden flex flex-col">
             <div className="relative h-56 sm:h-64 overflow-hidden border-b border-zinc-200 dark:border-white/[0.08]">
               <img
-                src="/images/ona-showcase.jpg"
+                src="/images/enem-showcase.jpg"
                 alt="ENEM workspace architecture"
                 className="w-full h-full object-cover invert brightness-105 contrast-90 dark:invert-0 dark:brightness-100 dark:contrast-100"
               />

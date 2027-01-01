@@ -1,11 +1,11 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { readOnaDb, writeOnaDb } from "./store";
+import { readEnemDb, writeEnemDb } from "./store";
 import { createSupabaseServerClient, isSupabaseConfigured } from "./supabase/server";
-import { OnaAccount, OnaDatabase, OnaUser } from "./types";
+import { EnemAccount, EnemDatabase, EnemUser } from "./types";
 
-export const SESSION_COOKIE_NAME = "ona_session";
+export const SESSION_COOKIE_NAME = "enem_session";
 
 function getSessionSecret(): string {
   return (
@@ -36,7 +36,7 @@ export function verifyPassword(password: string, stored: string): boolean {
  * Creates a stateless HMAC-SHA256 signed session token so authentication persists
  * across serverless lambda instances even without shared /tmp disk.
  */
-export function createSignedSessionToken(account: OnaAccount): string {
+export function createSignedSessionToken(account: EnemAccount): string {
   const payload = {
     id: account.id,
     displayName: account.displayName,
@@ -57,7 +57,7 @@ export function createSignedSessionToken(account: OnaAccount): string {
   return `${encoded}.${sig}`;
 }
 
-export function verifySignedSessionToken(token: string): OnaUser | null {
+export function verifySignedSessionToken(token: string): EnemUser | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 2) return null;
@@ -99,7 +99,7 @@ export function createSessionToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }
 
-export function toPublicUser(account: OnaAccount | null): OnaUser {
+export function toPublicUser(account: EnemAccount | null): EnemUser {
   if (!account) {
     return {
       id: "",
@@ -123,12 +123,12 @@ export function toPublicUser(account: OnaAccount | null): OnaUser {
 }
 
 export async function getSessionContext(req?: NextRequest): Promise<{
-  db: OnaDatabase;
-  account: OnaAccount | null;
-  user: OnaUser;
+  db: EnemDatabase;
+  account: EnemAccount | null;
+  user: EnemUser;
   token: string | null;
 }> {
-  const db = readOnaDb();
+  const db = readEnemDb();
 
   if (isSupabaseConfigured()) {
     try {
@@ -150,7 +150,7 @@ export async function getSessionContext(req?: NextRequest): Promise<{
         const role =
           (typeof meta.role === "string" && meta.role.trim()) || "Creator";
 
-        const user: OnaUser = {
+        const user: EnemUser = {
           id: sbUser.id,
           displayName,
           email,
@@ -180,7 +180,6 @@ export async function getSessionContext(req?: NextRequest): Promise<{
     return { db, account: null, user: toPublicUser(null), token: null };
   }
 
-  // 1. Try stateless HMAC-signed session token first (works across serverless instances)
   const signedUser = verifySignedSessionToken(token);
   if (signedUser) {
     const existingAccount =
@@ -188,7 +187,6 @@ export async function getSessionContext(req?: NextRequest): Promise<{
     return { db, account: existingAccount, user: signedUser, token };
   }
 
-  // 2. Fallback to legacy opaque session map
   const userId = db.sessions[token];
   if (!userId) {
     return { db, account: null, user: toPublicUser(null), token };
@@ -206,6 +204,7 @@ export function attachSessionCookie(res: NextResponse, token: string): void {
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -215,14 +214,15 @@ export function clearSessionCookie(res: NextResponse): void {
   res.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
   });
 }
 
-export function destroySession(db: OnaDatabase, token: string | null): void {
+export function destroySession(db: EnemDatabase, token: string | null): void {
   if (token && db.sessions[token]) {
     delete db.sessions[token];
-    writeOnaDb(db);
+    writeEnemDb(db);
   }
 }

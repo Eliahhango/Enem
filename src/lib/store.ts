@@ -2,35 +2,35 @@ import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { OnaDatabase } from "./types";
+import { EnemDatabase } from "./types";
 
-const globalForOna = globalThis as unknown as {
-  __onaMemoryDb?: OnaDatabase;
-  __onaDataDir?: string;
+const globalForEnem = globalThis as unknown as {
+  __enemMemoryDb?: EnemDatabase;
+  __enemDataDir?: string;
 };
 
 export function resolveDataDir(): string {
-  if (globalForOna.__onaDataDir) return globalForOna.__onaDataDir;
+  if (globalForEnem.__enemDataDir) return globalForEnem.__enemDataDir;
   const primary = path.join(process.cwd(), "data");
   try {
     if (!fs.existsSync(primary)) fs.mkdirSync(primary, { recursive: true });
     fs.accessSync(primary, fs.constants.W_OK);
-    globalForOna.__onaDataDir = primary;
+    globalForEnem.__enemDataDir = primary;
     return primary;
   } catch {
-    const fallback = path.join(os.tmpdir(), "ona-data");
+    const fallback = path.join(os.tmpdir(), "enem-data");
     try {
       if (!fs.existsSync(fallback)) fs.mkdirSync(fallback, { recursive: true });
     } catch {
       // In-memory fallback still works
     }
-    globalForOna.__onaDataDir = fallback;
+    globalForEnem.__enemDataDir = fallback;
     return fallback;
   }
 }
 
 function getDbPath(): string {
-  return path.join(resolveDataDir(), "ona-db.json");
+  return path.join(resolveDataDir(), "enem-db.json");
 }
 
 function getUploadsDir(): string {
@@ -48,10 +48,10 @@ export function getUploadFilePath(fileId: string): string {
   return path.join(getUploadsDir(), safe);
 }
 
-export function getDefaultOnaDb(): OnaDatabase {
+export function getDefaultEnemDb(): EnemDatabase {
   const isLocalDemo =
     process.env.NODE_ENV !== "production" ||
-    process.env.ONA_SEED_DEMO === "true";
+    process.env.ENEM_SEED_DEMO === "true";
 
   if (!isLocalDemo) {
     return {
@@ -79,16 +79,16 @@ export function getDefaultOnaDb(): OnaDatabase {
     };
   }
 
-  const defaultSalt = "ona_demo_salt_v1";
+  const defaultSalt = "enem_demo_salt_v1";
   const defaultHash = `${defaultSalt}:${crypto
-    .scryptSync("ona-demo-2026", defaultSalt, 64)
+    .scryptSync("enem-demo-2026", defaultSalt, 64)
     .toString("hex")}`;
 
   return {
     user: {
-      id: "usr_ona_01",
+      id: "usr_enem_01",
       displayName: "ENEM Member",
-      email: "member@ona.world",
+      email: "member@enem.space",
       signedIn: false,
       role: "Creator",
       handle: "enem_member",
@@ -97,9 +97,9 @@ export function getDefaultOnaDb(): OnaDatabase {
     },
     accounts: [
       {
-        id: "usr_ona_01",
+        id: "usr_enem_01",
         displayName: "ENEM Member",
-        email: "member@ona.world",
+        email: "member@enem.space",
         passwordHash: defaultHash,
         role: "Creator",
         handle: "enem_member",
@@ -113,7 +113,7 @@ export function getDefaultOnaDb(): OnaDatabase {
     events: [
       {
         id: "evt_01",
-        userId: "usr_ona_01",
+        userId: "usr_enem_01",
         title: "East Africa Creators Live Stream",
         description:
           "Keynote broadcast with multi-camera studio routing and live audience Q&A.",
@@ -126,7 +126,7 @@ export function getDefaultOnaDb(): OnaDatabase {
       },
       {
         id: "evt_02",
-        userId: "usr_ona_01",
+        userId: "usr_enem_01",
         title: "ENEM Marketplace Partner Briefing",
         description:
           "Onboarding session for digital product creators and regional commerce partners.",
@@ -139,7 +139,7 @@ export function getDefaultOnaDb(): OnaDatabase {
       },
       {
         id: "evt_03",
-        userId: "usr_ona_01",
+        userId: "usr_enem_01",
         title: "Applied AI Research Workshop",
         description:
           "Hands-on evaluation workflow review for independent analysts.",
@@ -154,7 +154,7 @@ export function getDefaultOnaDb(): OnaDatabase {
     projects: [
       {
         id: "proj_01",
-        userId: "usr_ona_01",
+        userId: "usr_enem_01",
         title: "East Africa Creators Live Summit",
         description:
           "Multi-camera live broadcast covering agri-tech, AI tooling, and digital commerce.",
@@ -196,7 +196,7 @@ export function getDefaultOnaDb(): OnaDatabase {
     ],
     chats: [
       {
-        id: "chat_ona_official",
+        id: "chat_enem_official",
         name: "ENEM Announcements",
         handle: "@enem_official",
         type: "channel",
@@ -385,7 +385,7 @@ export function getDefaultOnaDb(): OnaDatabase {
     offerings: [
       {
         id: "off_01",
-        creatorId: "usr_ona_01",
+        creatorId: "usr_enem_01",
         creatorHandle: "enem_member",
         creatorName: "ENEM Member",
         slug: "saas-landing-mvp",
@@ -412,7 +412,7 @@ export function getDefaultOnaDb(): OnaDatabase {
         id: "ctr_01",
         contractCode: "ENEM-2026-004192",
         offeringId: "off_01",
-        creatorId: "usr_ona_01",
+        creatorId: "usr_enem_01",
         creatorHandle: "enem_member",
         creatorName: "ENEM Member",
         clientEmail: "founder@acme-studio.io",
@@ -447,8 +447,8 @@ export function getDefaultOnaDb(): OnaDatabase {
     retainers: [
       {
         id: "ret_01",
-        creatorId: "usr_ona_01",
-        creatorHandle: "ona_member",
+        creatorId: "usr_enem_01",
+        creatorHandle: "enem_member",
         clientEmail: "ops@horizon-labs.com",
         title: "Monthly Product Engineering Retainer",
         amountMinor: 240000,
@@ -484,7 +484,7 @@ export function getDefaultOnaDb(): OnaDatabase {
       {
         id: "len_seed_02",
         transactionId: "ltx_seed_01",
-        accountCode: "escrow_held:usr_ona_01:USD",
+        accountCode: "escrow_held:usr_enem_01:USD",
         direction: "credit",
         amountMinor: 120000,
         currency: "USD",
@@ -494,12 +494,12 @@ export function getDefaultOnaDb(): OnaDatabase {
   };
 }
 
-export function readOnaDb(): OnaDatabase {
+export function readEnemDb(): EnemDatabase {
   const dbPath = getDbPath();
   if (!fs.existsSync(dbPath)) {
-    if (globalForOna.__onaMemoryDb) return globalForOna.__onaMemoryDb;
-    const initial = getDefaultOnaDb();
-    globalForOna.__onaMemoryDb = initial;
+    if (globalForEnem.__enemMemoryDb) return globalForEnem.__enemMemoryDb;
+    const initial = getDefaultEnemDb();
+    globalForEnem.__enemMemoryDb = initial;
     try {
       fs.writeFileSync(dbPath, JSON.stringify(initial, null, 2), "utf-8");
     } catch {
@@ -510,8 +510,8 @@ export function readOnaDb(): OnaDatabase {
   try {
     const raw = fs.readFileSync(dbPath, "utf-8");
     const parsed = JSON.parse(raw);
-    const defaults = getDefaultOnaDb();
-    const normalized: OnaDatabase = {
+    const defaults = getDefaultEnemDb();
+    const normalized: EnemDatabase = {
       ...defaults,
       ...parsed,
       user: { ...defaults.user, ...(parsed.user || {}) },
@@ -526,7 +526,7 @@ export function readOnaDb(): OnaDatabase {
       projects: Array.isArray(parsed.projects)
         ? parsed.projects.map((p: Record<string, unknown>) => ({
             ...p,
-            userId: (p.userId as string) || "usr_ona_01",
+            userId: (p.userId as string) || "usr_enem_01",
             category: p.category || "Movies",
             durationOrSchedule: p.durationOrSchedule || "Scheduled",
           }))
@@ -564,17 +564,17 @@ export function readOnaDb(): OnaDatabase {
         ? parsed.ledgerEntries
         : defaults.ledgerEntries,
     };
-    globalForOna.__onaMemoryDb = normalized;
+    globalForEnem.__enemMemoryDb = normalized;
     return normalized;
   } catch {
-    const initial = globalForOna.__onaMemoryDb || getDefaultOnaDb();
-    globalForOna.__onaMemoryDb = initial;
+    const initial = globalForEnem.__enemMemoryDb || getDefaultEnemDb();
+    globalForEnem.__enemMemoryDb = initial;
     return initial;
   }
 }
 
-export function writeOnaDb(db: OnaDatabase): OnaDatabase {
-  globalForOna.__onaMemoryDb = db;
+export function writeEnemDb(db: EnemDatabase): EnemDatabase {
+  globalForEnem.__enemMemoryDb = db;
   try {
     fs.writeFileSync(getDbPath(), JSON.stringify(db, null, 2), "utf-8");
   } catch {

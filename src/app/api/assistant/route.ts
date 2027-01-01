@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
-import { writeOnaDb } from "@/lib/store";
+import { writeEnemDb } from "@/lib/store";
 import {
   MarketplaceCategory,
   MarketplaceCurrency,
-  OnaListing,
-  OnaStudioProject,
+  EnemListing,
+  EnemStudioProject,
   ResearchNote,
   SocialPost,
   SocialPostKind,
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
         )
           ? (p.category as StudioCategory)
           : "Live Streaming";
-        const project: OnaStudioProject = {
+        const project: EnemStudioProject = {
           id: `proj_${Date.now()}`,
           userId: user.id,
           title: title.slice(0, 120),
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
           createdAt: new Date().toISOString(),
         };
         db.projects.unshift(project);
-        writeOnaDb(db);
+        writeEnemDb(db);
         return NextResponse.json({
           executed: true,
           message: `Created studio production "${project.title}" in ${project.category}.`,
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
           createdAt: new Date().toISOString(),
         };
         db.researchNotes.unshift(note);
-        writeOnaDb(db);
+        writeEnemDb(db);
         return NextResponse.json({
           executed: true,
           message: "Saved research note to Intelligence.",
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
           createdAt: new Date().toISOString(),
         };
         db.posts.unshift(post);
-        writeOnaDb(db);
+        writeEnemDb(db);
         return NextResponse.json({
           executed: true,
           message: `Published ${kind} to Social.`,
@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        const listing: OnaListing = {
+        const listing: EnemListing = {
           id: `mkt_${Date.now()}`,
           title: title.slice(0, 120),
           tagline: String(p.tagline || "").trim().slice(0, 120),
@@ -212,7 +212,7 @@ export async function POST(req: NextRequest) {
           createdAt: new Date().toISOString(),
         };
         db.listings.unshift(listing);
-        writeOnaDb(db);
+        writeEnemDb(db);
         return NextResponse.json({
           executed: true,
           message: `Published "${listing.title}" ($${listing.price} ${listing.currency}) to Store.`,

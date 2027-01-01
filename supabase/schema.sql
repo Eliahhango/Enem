@@ -1,4 +1,4 @@
--- Optional Supabase Postgres schema for Kora OS
+-- Optional Supabase Postgres schema for ENEM
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (

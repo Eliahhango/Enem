@@ -42,7 +42,7 @@ const WORKSPACE_ROUTES = new Set([
   "/account",
 ]);
 
-export function OnaShell({ children }: { children: React.ReactNode }) {
+export function EnemShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [agentOpen, setAgentOpen] = useState(false);
@@ -254,7 +254,7 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Framed Workspace Sheet (Unified Dark/Light across ALL pages) */}
+      {/* Framed Workspace Sheet */}
       <div className="flex-1 min-w-0 flex flex-col bg-[#F8F9FB] dark:bg-[#14151B] text-zinc-900 dark:text-[#EDEDEF] md:rounded-2xl overflow-hidden border border-zinc-200/80 dark:border-white/[0.08] shadow-sm transition-colors">
         {/* Top Utility Bar */}
         <header className="h-13 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/90 dark:bg-[#14151B]/90 backdrop-blur-md px-4 sm:px-7 flex items-center justify-between gap-3 sticky top-0 z-20">
@@ -320,14 +320,14 @@ export function OnaShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
+              className={`min-w-0 px-0.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
                 active
                   ? "text-zinc-900 dark:text-white font-semibold"
                   : "text-zinc-400 dark:text-zinc-500"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate w-full text-center">{item.label}</span>
             </Link>
           );
         })}

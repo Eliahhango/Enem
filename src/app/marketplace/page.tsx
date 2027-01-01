@@ -15,9 +15,9 @@ import {
   X,
 } from "lucide-react";
 import {
+  EnemListing,
   MarketplaceCategory,
   MarketplaceCurrency,
-  OnaListing,
 } from "@/lib/types";
 
 const CATEGORIES: ("All" | MarketplaceCategory)[] = [
@@ -33,19 +33,19 @@ const CATEGORIES: ("All" | MarketplaceCategory)[] = [
 const CURRENCIES: MarketplaceCurrency[] = ["USD", "EUR", "TZS", "KES"];
 
 interface BagItem {
-  listing: OnaListing;
+  listing: EnemListing;
   qty: number;
 }
 
 export default function MarketplacePage() {
-  const [items, setItems] = useState<OnaListing[]>([]);
+  const [items, setItems] = useState<EnemListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("All");
   const [signedIn, setSignedIn] = useState(false);
 
   // Apple-style drawers & modals
-  const [inspectItem, setInspectItem] = useState<OnaListing | null>(null);
+  const [inspectItem, setInspectItem] = useState<EnemListing | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [bag, setBag] = useState<BagItem[]>([]);
   const [checkingOut, setCheckingOut] = useState(false);
@@ -126,7 +126,7 @@ export default function MarketplacePage() {
     [filtered, featured]
   );
 
-  function addToBag(listing: OnaListing) {
+  function addToBag(listing: EnemListing) {
     setBag((prev) => {
       const existing = prev.find((i) => i.listing.id === listing.id);
       if (existing) {

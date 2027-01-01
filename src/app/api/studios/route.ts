@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
-import { writeOnaDb } from "@/lib/store";
+import { writeEnemDb } from "@/lib/store";
 import { StudioCategory, StudioStatus } from "@/lib/types";
 
 const VALID_CATEGORIES: StudioCategory[] = [
@@ -22,7 +22,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
   const { db, user } = await getSessionContext(req);
   if (!user.signedIn) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
@@ -33,23 +39,30 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  const category: StudioCategory = VALID_CATEGORIES.includes(body.category)
-    ? body.category
+  const category: StudioCategory = VALID_CATEGORIES.includes(
+    body.category as StudioCategory
+  )
+    ? (body.category as StudioCategory)
     : "Movies";
 
   const newProject = {
     id: `proj_${Date.now()}`,
     userId: user.id,
     title: body.title.trim().slice(0, 120),
-    description: (body.description || "").trim().slice(0, 3000),
+    description:
+      typeof body.description === "string"
+        ? body.description.trim().slice(0, 3000)
+        : "",
     category,
     status: "Planning" as StudioStatus,
     durationOrSchedule:
-      (body.durationOrSchedule || "").trim().slice(0, 60) || "Scheduled",
+      (typeof body.durationOrSchedule === "string"
+        ? body.durationOrSchedule.trim().slice(0, 60)
+        : "") || "Scheduled",
     createdAt: new Date().toISOString(),
   };
   db.projects.unshift(newProject);
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({
     project: newProject,
     projects: db.projects.filter((p) => p.userId === user.id),
@@ -57,7 +70,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const body = await req.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
   const { db, user } = await getSessionContext(req);
   if (!user.signedIn) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
@@ -69,10 +88,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Project not found." }, { status: 404 });
   }
   const valid: StudioStatus[] = ["Planning", "In progress", "Review", "Completed"];
-  if (valid.includes(body.status)) {
-    project.status = body.status;
+  if (valid.includes(body.status as StudioStatus)) {
+    project.status = body.status as StudioStatus;
   }
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({
     project,
     projects: db.projects.filter((p) => p.userId === user.id),
@@ -88,7 +107,7 @@ export async function DELETE(req: NextRequest) {
   db.projects = db.projects.filter(
     (p) => !(p.id === id && p.userId === user.id)
   );
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({
     projects: db.projects.filter((p) => p.userId === user.id),
   });

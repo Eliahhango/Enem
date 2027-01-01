@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
-import { readOnaDb, writeOnaDb } from "@/lib/store";
+import { writeEnemDb } from "@/lib/store";
 import { ChatType, SocialPost, SocialPostKind, TelegramChat } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
@@ -14,7 +14,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
   const { db, user } = await getSessionContext(req);
 
   if (!user.signedIn) {
@@ -26,20 +32,26 @@ export async function POST(req: NextRequest) {
 
   // Create a new Channel, Group, Community, or Direct Chat
   if (body.action === "createChat") {
-    const name = (body.name || "").trim();
+    const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name) {
       return NextResponse.json({ error: "Name is required." }, { status: 400 });
     }
     const validTypes: ChatType[] = ["direct", "group", "channel", "community"];
-    const type: ChatType = validTypes.includes(body.type) ? body.type : "group";
+    const type: ChatType = validTypes.includes(body.type as ChatType)
+      ? (body.type as ChatType)
+      : "group";
+    const desc =
+      typeof body.description === "string" && body.description.trim()
+        ? body.description.trim().slice(0, 300)
+        : `${type} workspace`;
 
     const newChat: TelegramChat = {
       id: `chat_${Date.now()}`,
-      name,
+      name: name.slice(0, 80),
       handle: "@" + name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 18),
       type,
       membersCount: type === "direct" ? 2 : 1,
-      description: (body.description || "").trim() || `${type} workspace`,
+      description: desc,
       pinnedText: null,
       unread: 0,
       messages: [
@@ -47,7 +59,7 @@ export async function POST(req: NextRequest) {
           id: `msg_${Date.now()}`,
           sender: user.displayName,
           isMe: true,
-          text: `Created ${type}: ${name}`,
+          text: `Created ${type}: ${name.slice(0, 80)}`,
           attachment: null,
           reactions: 0,
           createdAt: new Date().toISOString(),
@@ -55,14 +67,18 @@ export async function POST(req: NextRequest) {
       ],
     };
     db.chats.unshift(newChat);
-    writeOnaDb(db);
+    writeEnemDb(db);
     return NextResponse.json({ chat: newChat, chats: db.chats });
   }
 
   // Create a Feed Post or Reel (with optional uploaded media)
   if (body.action === "createPost") {
-    const caption = (body.caption || "").trim();
-    if (!caption && !body.attachment) {
+    const caption = typeof body.caption === "string" ? body.caption.trim() : "";
+    const attachment =
+      body.attachment && typeof body.attachment === "object"
+        ? (body.attachment as SocialPost["attachment"])
+        : null;
+    if (!caption && !attachment) {
       return NextResponse.json(
         { error: "Post caption or media is required." },
         { status: 400 }
@@ -78,13 +94,13 @@ export async function POST(req: NextRequest) {
       }`,
       kind,
       caption: caption.slice(0, 2000),
-      attachment: body.attachment || null,
+      attachment,
       likes: 0,
       comments: [],
       createdAt: new Date().toISOString(),
     };
     db.posts.unshift(post);
-    writeOnaDb(db);
+    writeEnemDb(db);
     return NextResponse.json({ post, posts: db.posts });
   }
 
@@ -94,7 +110,7 @@ export async function POST(req: NextRequest) {
     if (!post) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
-    const commentText = (body.text || "").trim();
+    const commentText = typeof body.text === "string" ? body.text.trim() : "";
     if (!commentText) {
       return NextResponse.json(
         { error: "Comment text is required." },
@@ -107,7 +123,7 @@ export async function POST(req: NextRequest) {
       text: commentText.slice(0, 500),
       createdAt: new Date().toISOString(),
     });
-    writeOnaDb(db);
+    writeEnemDb(db);
     return NextResponse.json({ post, posts: db.posts });
   }
 
@@ -116,8 +132,12 @@ export async function POST(req: NextRequest) {
   if (!chat) {
     return NextResponse.json({ error: "Chat not found." }, { status: 404 });
   }
-  const text = (body.text || "").trim();
-  if (!text && !body.attachment) {
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  const attachment =
+    body.attachment && typeof body.attachment === "object"
+      ? (body.attachment as SocialPost["attachment"])
+      : null;
+  if (!text && !attachment) {
     return NextResponse.json(
       { error: "Message text or attachment is required." },
       { status: 400 }
@@ -128,19 +148,31 @@ export async function POST(req: NextRequest) {
     id: `msg_${Date.now()}`,
     sender: user.displayName,
     isMe: true,
-    text,
-    attachment: body.attachment || null,
+    text: text.slice(0, 4000),
+    attachment,
     reactions: 0,
     createdAt: new Date().toISOString(),
   };
   chat.messages.push(msg);
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({ chat, chats: db.chats });
 }
 
 export async function PATCH(req: NextRequest) {
-  const body = await req.json();
-  const db = readOnaDb();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const { db, user } = await getSessionContext(req);
+  if (!user.signedIn) {
+    return NextResponse.json(
+      { error: "Please sign in first." },
+      { status: 401 }
+    );
+  }
 
   if (body.action === "likePost") {
     const post = db.posts.find((p) => p.id === body.postId);
@@ -148,7 +180,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
     post.likes += 1;
-    writeOnaDb(db);
+    writeEnemDb(db);
     return NextResponse.json({ post, posts: db.posts });
   }
 
@@ -163,9 +195,12 @@ export async function PATCH(req: NextRequest) {
     const msg = chat.messages.find((m) => m.id === body.messageId);
     if (msg) msg.reactions += 1;
   } else if (body.action === "pin") {
-    chat.pinnedText = body.text || null;
+    chat.pinnedText =
+      typeof body.text === "string" && body.text.trim()
+        ? body.text.trim().slice(0, 300)
+        : null;
   }
 
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({ chat, chats: db.chats });
 }

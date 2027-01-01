@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  OnaStudioProject,
+  EnemStudioProject,
   StudioCategory,
   StudioStatus,
 } from "@/lib/types";
@@ -74,7 +74,7 @@ export default function StudiosPage() {
     useState<StudioCategory>("Live Streaming");
   const [durationOrSchedule, setDurationOrSchedule] = useState("");
 
-  const [projects, setProjects] = useState<OnaStudioProject[]>([]);
+  const [projects, setProjects] = useState<EnemStudioProject[]>([]);
   const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);

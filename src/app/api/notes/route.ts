@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
-import { writeOnaDb } from "@/lib/store";
+import { writeEnemDb } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const { db, user } = await getSessionContext(req);
@@ -15,7 +15,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body: { text?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
   const { db, user } = await getSessionContext(req);
   if (!user.signedIn) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
@@ -30,7 +35,7 @@ export async function POST(req: NextRequest) {
     createdAt: new Date().toISOString(),
   };
   db.researchNotes.unshift(note);
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({
     note,
     notes: db.researchNotes.filter(
@@ -48,7 +53,7 @@ export async function DELETE(req: NextRequest) {
   db.researchNotes = db.researchNotes.filter(
     (n) => !(n.id === noteId && (!n.userId || n.userId === user.id))
   );
-  writeOnaDb(db);
+  writeEnemDb(db);
   return NextResponse.json({
     notes: db.researchNotes.filter(
       (n) => !n.userId || n.userId === user.id

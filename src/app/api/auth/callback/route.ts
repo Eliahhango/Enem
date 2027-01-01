@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSafeInternalPath } from "@/lib/url";
 import {
   applyBufferedCookies,
   BufferedCookie,
@@ -8,7 +9,7 @@ import {
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
-  const next = req.nextUrl.searchParams.get("next") || "/intelligence";
+  const next = isSafeInternalPath(req.nextUrl.searchParams.get("next")) || "/intelligence";
 
   if (code && isSupabaseConfigured()) {
     const cookieBuffer: BufferedCookie[] = [];

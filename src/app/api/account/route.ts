@@ -9,14 +9,14 @@ import {
   toPublicUser,
   verifyPassword,
 } from "@/lib/auth";
-import { writeOnaDb } from "@/lib/store";
+import { writeEnemDb } from "@/lib/store";
 import {
   applyBufferedCookies,
   BufferedCookie,
   createSupabaseServerClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
-import { OnaAccount } from "@/lib/types";
+import { EnemAccount } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
   try {
@@ -238,7 +238,7 @@ export async function POST(req: NextRequest) {
 
       const newToken = createSignedSessionToken(account);
       db.sessions[newToken] = account.id;
-      writeOnaDb(db);
+      writeEnemDb(db);
 
       const res = NextResponse.json({
         user: toPublicUser(account),
@@ -308,7 +308,7 @@ export async function POST(req: NextRequest) {
         (a) => (a.handle || "").toLowerCase() === baseHandle
       );
 
-      const newAccount: OnaAccount = {
+      const newAccount: EnemAccount = {
         id: `usr_${Date.now()}`,
         displayName:
           (typeof displayName === "string" && displayName.trim()) ||
@@ -328,7 +328,7 @@ export async function POST(req: NextRequest) {
       db.accounts.push(newAccount);
       const newToken = createSignedSessionToken(newAccount);
       db.sessions[newToken] = newAccount.id;
-      writeOnaDb(db);
+      writeEnemDb(db);
 
       const res = NextResponse.json({
         user: toPublicUser(newAccount),

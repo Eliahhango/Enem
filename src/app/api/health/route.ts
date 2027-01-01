@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { readOnaDb } from "@/lib/store";
+import { readEnemDb } from "@/lib/store";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export async function GET() {
   const started = Date.now();
-  const db = readOnaDb();
+  const db = readEnemDb();
   const latencyMs = Math.max(1, Date.now() - started);
   const authMode = isSupabaseConfigured() ? "Supabase SSR" : "Local Scrypt";
 
