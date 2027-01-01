@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   Clock,
@@ -74,6 +75,20 @@ export function StudioTmdbMovies() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [streamStatusMsg, setStreamStatusMsg] = useState("");
   const [streamErrorMsg, setStreamErrorMsg] = useState("");
+  const [portalMounted, setPortalMounted] = useState(false);
+
+  useEffect(() => {
+    setPortalMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (activeMovieId === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [activeMovieId]);
 
   const loadMoviesAndStreams = useCallback(async () => {
     setLoading(true);
@@ -429,6 +444,8 @@ export function StudioTmdbMovies() {
           <div className="relative flex-1 sm:w-64">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              id="tmdb-movie-search"
+              name="tmdb-movie-search"
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -633,18 +650,20 @@ export function StudioTmdbMovies() {
         )}
       </div>
 
-      {/* Full-Viewport Dark Cinema Player Overlay */}
-      {activeMovieId !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 overflow-y-auto"
-          onClick={() => setActiveMovieId(null)}
-        >
+      {/* Full-Viewport Dark Cinema Player Overlay (Portaled to body) */}
+      {portalMounted &&
+        activeMovieId !== null &&
+        createPortal(
           <div
-            className={`w-full ${
-              theaterWide ? "max-w-[1440px]" : "max-w-5xl"
-            } sm:rounded-2xl border border-white/[0.1] bg-[#0B0C0F] text-white shadow-2xl overflow-hidden my-auto max-h-screen sm:max-h-[94vh] flex flex-col transition-all duration-200`}
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 overflow-y-auto"
+            onClick={() => setActiveMovieId(null)}
           >
+            <div
+              className={`w-full ${
+                theaterWide ? "max-w-[1440px]" : "max-w-5xl"
+              } h-[100dvh] sm:h-auto sm:max-h-[94vh] sm:rounded-2xl border-0 sm:border border-white/[0.1] bg-[#0B0C0F] text-white shadow-2xl overflow-hidden my-auto flex flex-col transition-all duration-200`}
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Cinema Top Bar */}
             <header className="px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-[#111216] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -803,7 +822,9 @@ export function StudioTmdbMovies() {
                               TMDB supplies metadata &amp; trailers only
                             </h4>
                             <p className="text-xs text-zinc-300 leading-relaxed">
-                              Attach your own hosted MP4 / HLS (.m3u8) movie stream or upload a film file to play the full movie directly here, or watch the official trailer now.
+                              {selectedVideo
+                                ? "Attach your own hosted MP4 / HLS (.m3u8) movie stream or upload a film file to play the full movie directly here, or watch the official trailer now."
+                                : "Attach your own hosted MP4 / HLS (.m3u8) movie stream or upload a film file to play the full movie directly here."}
                             </p>
                             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                               {selectedVideo && (
@@ -836,7 +857,7 @@ export function StudioTmdbMovies() {
                           key={selectedVideo.id}
                           src={selectedVideo.embedUrl}
                           title={selectedVideo.name}
-                          className="w-full h-full border-0"
+                          className="w-full h-full border-0 block"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                           allowFullScreen
                         />
@@ -906,6 +927,7 @@ export function StudioTmdbMovies() {
                         </p>
                         <button
                           type="button"
+                          aria-label="Close attach stream drawer"
                           onClick={() => setShowAttachForm(false)}
                           className="text-zinc-400 hover:text-white cursor-pointer"
                         >
@@ -915,6 +937,8 @@ export function StudioTmdbMovies() {
 
                       <form onSubmit={saveStreamUrl} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <input
+                          id="movie-stream-url"
+                          name="movie-stream-url"
                           type="text"
                           required
                           value={streamUrlInput}
@@ -923,6 +947,8 @@ export function StudioTmdbMovies() {
                           className="sm:col-span-7 px-3 py-2 text-xs rounded-lg border border-white/[0.12] bg-[#090A0D] text-white focus:outline-none focus:border-[#E50914]"
                         />
                         <input
+                          id="movie-stream-quality"
+                          name="movie-stream-quality"
                           type="text"
                           value={streamQualityInput}
                           onChange={(e) => setStreamQualityInput(e.target.value)}
@@ -947,6 +973,8 @@ export function StudioTmdbMovies() {
                               : "Or upload MP4/WebM file (max 10 MB)"}
                           </span>
                           <input
+                            id="movie-stream-upload"
+                            name="movie-stream-upload"
                             type="file"
                             accept="video/mp4,video/webm,video/quicktime"
                             className="hidden"
@@ -1157,7 +1185,8 @@ export function StudioTmdbMovies() {
               ) : null}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
